@@ -78,7 +78,6 @@
     </div>
 
     <div id="adminDashboard" style="display: none; flex-direction: column; gap: 14px;">
-      <!-- 後台首頁通知開關與測試按鈕 -->
       <div class="card" style="display:flex; flex-direction:column; gap:10px;">
         <div class="switch-row">
           <div>
@@ -170,15 +169,41 @@
     let fbApp = null; try { fbApp = initializeApp(firebaseConfig); } catch {}
 
     async function showAdminNotification(title, body) {
-      if (localStorage.getItem(ADMIN_PUSH_ENABLED_KEY) !== "1") return;
-      if (!("Notification" in window) || Notification.permission !== "granted") return;
-      try { const reg = await navigator.serviceWorker.ready; await reg.showNotification(title, { body, icon: "./icon_bus_admin.png", badge: "./icon_bus_admin.png" }); }
-      catch { new Notification(title, { body, icon: "./icon_bus_admin.png" }); }
+      if (localStorage.getItem(ADMIN_PUSH_ENABLED_KEY) !== "1") {
+        return;
+      }
+      if (!("Notification" in window)) {
+        alert("此瀏覽器或裝置不支援網頁通知功能。");
+        return;
+      }
+      if (Notification.permission !== "granted") {
+        alert("尚未取得通知權限，請先到瀏覽器或手機設定中允許「他哈等公車 — 管理後台」的通知。");
+        return;
+      }
+      try {
+        const reg = await navigator.serviceWorker.getRegistration("./sw_admin.js") || await navigator.serviceWorker.ready;
+        if (reg && reg.showNotification) {
+          await reg.showNotification(title, {
+            body,
+            icon: "./icon_bus_admin.png",
+            badge: "./icon_bus_admin.png"
+          });
+          return;
+        }
+      } catch (err) {
+        console.warn("SW showNotification failed, fallback to Notification API:", err);
+      }
+      try {
+        new Notification(title, { body, icon: "./icon_bus_admin.png" });
+      } catch (err) {
+        alert("通知傳送失敗：" + err.message);
+      }
     }
+
     async function registerAdminToken() {
       try {
         if (!fbApp || !(await isSupported())) return;
-        const messaging = getMessaging(fbApp), reg = await navigator.serviceWorker.ready;
+        const messaging = getMessaging(fbApp), reg = await navigator.serviceWorker.getRegistration("./sw_admin.js") || await navigator.serviceWorker.ready;
         const token = await getToken(messaging, { vapidKey: VAPID_KEY, serviceWorkerRegistration: reg });
         if (token) {
           await fetch(`${firebaseConfig.databaseURL}/pushTokens/admins/${adminDevId}.json`, {
