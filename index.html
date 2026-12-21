@@ -17,224 +17,49 @@
   <link id="favicon" rel="icon" type="image/png" href="icon_bus_admin.png" />
 
   <style>
-    :root {
-      --bg: #0f172a;
-      --card: #1e293b;
-      --text: #f8fafc;
-      --muted: #94a3b8;
-      --primary: #3b82f6;
-      --primary-hover: #2563eb;
-      --success: #10b981;
-      --danger: #ef4444;
-      --warning: #f59e0b;
-      --border: #334155;
-    }
-
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans TC", sans-serif;
-      touch-action: manipulation;
-    }
-
+    :root { --bg: #0f172a; --card: #1e293b; --text: #f8fafc; --muted: #94a3b8; --primary: #3b82f6; --primary-hover: #2563eb; --success: #10b981; --danger: #ef4444; --warning: #f59e0b; --border: #334155; }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans TC", sans-serif; touch-action: manipulation; }
     html { min-height: 100%; }
-
-    body {
-      background-color: var(--bg);
-      color: var(--text);
-      min-height: 100dvh;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: flex-start;
-      padding: 16px;
-      padding-top: max(16px, env(safe-area-inset-top));
-      padding-bottom: max(24px, env(safe-area-inset-bottom));
-      overscroll-behavior-y: auto;
-      overflow-y: auto;
-    }
-
-    .container {
-      width: 100%;
-      max-width: 520px;
-      display: flex;
-      flex-direction: column;
-      gap: 14px;
-      margin: auto 0;
-    }
-
+    body { background-color: var(--bg); color: var(--text); min-height: 100dvh; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; padding: 16px; padding-top: max(16px, env(safe-area-inset-top)); padding-bottom: max(24px, env(safe-area-inset-bottom)); overscroll-behavior-y: auto; overflow-y: auto; }
+    .container { width: 100%; max-width: 520px; display: flex; flex-direction: column; gap: 14px; margin: auto 0; }
     header { text-align: center; padding: 6px 0 2px; }
     header h1 { font-size: 1.6rem; font-weight: 800; letter-spacing: 1px; }
     header p { font-size: 0.9rem; color: var(--muted); margin-top: 4px; }
-
-    .card {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 16px;
-      padding: 18px;
-      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.25);
-    }
-
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 18px; box-shadow: 0 10px 25px rgba(0, 0, 0, 0.25); }
     .field { display: flex; flex-direction: column; gap: 8px; margin-bottom: 14px; }
     .field:last-child { margin-bottom: 0; }
     label { font-size: 0.92rem; font-weight: 600; color: #cbd5e1; }
-
-    input[type="text"],
-    input[type="password"],
-    input[type="datetime-local"],
-    textarea {
-      width: 100%;
-      padding: 12px 14px;
-      font-size: 1rem;
-      border-radius: 12px;
-      border: 1px solid var(--border);
-      background: #0f172a;
-      color: var(--text);
-      outline: none;
-    }
+    input[type="text"], input[type="password"], input[type="datetime-local"], textarea { width: 100%; padding: 12px 14px; font-size: 1rem; border-radius: 12px; border: 1px solid var(--border); background: #0f172a; color: var(--text); outline: none; }
     textarea { resize: vertical; min-height: 110px; line-height: 1.5; }
     input:focus, textarea:focus { border-color: var(--primary); }
 
-    .btn-primary {
-      width: 100%;
-      padding: 14px;
-      font-size: 1.05rem;
-      font-weight: 700;
-      color: #fff;
-      background: var(--primary);
-      border: none;
-      border-radius: 12px;
-      cursor: pointer;
-    }
+    .switch-row { display: flex; align-items: center; justify-content: space-between; background: #0f172a; border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px; }
+    .switch { position: relative; display: inline-block; width: 50px; height: 28px; flex-shrink: 0; }
+    .switch input { opacity: 0; width: 0; height: 0; }
+    .slider { position: absolute; cursor: pointer; inset: 0; background-color: #475569; transition: 0.25s; border-radius: 999px; }
+    .slider:before { position: absolute; content: ""; height: 22px; width: 22px; left: 3px; bottom: 3px; background-color: white; transition: 0.25s; border-radius: 50%; }
+    input:checked + .slider { background-color: var(--success); }
+    input:checked + .slider:before { transform: translateX(22px); }
+
+    .btn-primary { width: 100%; padding: 14px; font-size: 1.05rem; font-weight: 700; color: #fff; background: var(--primary); border: none; border-radius: 12px; cursor: pointer; }
     .btn-primary:hover { background: var(--primary-hover); }
-
-    .btn-secondary {
-      width: 100%;
-      padding: 11px;
-      font-size: 0.95rem;
-      font-weight: 600;
-      color: #e2e8f0;
-      background: #334155;
-      border: none;
-      border-radius: 10px;
-      cursor: pointer;
-      margin-top: 10px;
-    }
-
-    .btn-danger {
-      width: 100%;
-      padding: 12px;
-      font-size: 0.95rem;
-      font-weight: 700;
-      color: #fff;
-      background: #dc2626;
-      border: none;
-      border-radius: 10px;
-      cursor: pointer;
-    }
-
-    .btn-small {
-      background: transparent;
-      color: var(--primary);
-      border: 1px solid var(--primary);
-      border-radius: 8px;
-      padding: 4px 10px;
-      font-size: 0.78rem;
-      cursor: pointer;
-      white-space: nowrap;
-    }
-
-    .btn-danger-outline {
-      background: transparent;
-      color: #f87171;
-      border: 1px solid #ef4444;
-      border-radius: 8px;
-      padding: 4px 10px;
-      font-size: 0.78rem;
-      cursor: pointer;
-      white-space: nowrap;
-    }
-
+    .btn-secondary { width: 100%; padding: 11px; font-size: 0.95rem; font-weight: 600; color: #e2e8f0; background: #334155; border: none; border-radius: 10px; cursor: pointer; margin-top: 10px; }
+    .btn-danger { width: 100%; padding: 12px; font-size: 0.95rem; font-weight: 700; color: #fff; background: #dc2626; border: none; border-radius: 10px; cursor: pointer; }
+    .btn-small { background: transparent; color: var(--primary); border: 1px solid var(--primary); border-radius: 8px; padding: 4px 10px; font-size: 0.78rem; cursor: pointer; white-space: nowrap; }
+    .btn-danger-outline { background: transparent; color: #f87171; border: 1px solid #ef4444; border-radius: 8px; padding: 4px 10px; font-size: 0.78rem; cursor: pointer; white-space: nowrap; }
     .admin-tabs { display: flex; gap: 6px; flex-wrap: wrap; }
-    .tab-btn {
-      flex: 1;
-      padding: 9px 6px;
-      font-size: 0.85rem;
-      font-weight: 700;
-      background: #0f172a;
-      color: var(--muted);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      cursor: pointer;
-    }
+    .tab-btn { flex: 1; padding: 9px 6px; font-size: 0.85rem; font-weight: 700; background: #0f172a; color: var(--muted); border: 1px solid var(--border); border-radius: 10px; cursor: pointer; }
     .tab-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
-
     .admin-panel { display: none; flex-direction: column; gap: 12px; }
     .admin-panel.show { display: flex; }
-
-    .collapse-toggle-btn {
-      width: 100%;
-      background: #0f172a;
-      color: #e2e8f0;
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 11px 14px;
-      font-size: 0.95rem;
-      font-weight: 700;
-      cursor: pointer;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-    }
-
-    .notice-body.collapsed {
-      display: -webkit-box;
-      -webkit-line-clamp: 3;
-      -webkit-box-orient: vertical;
-      overflow: hidden;
-    }
-    .notice-expand-btn {
-      background: none;
-      border: none;
-      color: #60a5fa;
-      font-size: 0.82rem;
-      font-weight: 600;
-      cursor: pointer;
-      padding: 4px 0 0;
-      display: inline-block;
-    }
-
-    .list-item {
-      background: #0f172a;
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 12px;
-      display: flex;
-      justify-content: space-between;
-      align-items: flex-start;
-      gap: 10px;
-    }
+    .collapse-toggle-btn { width: 100%; background: #0f172a; color: #e2e8f0; border: 1px solid var(--border); border-radius: 10px; padding: 11px 14px; font-size: 0.95rem; font-weight: 700; cursor: pointer; display: flex; justify-content: space-between; align-items: center; }
+    .notice-body.collapsed { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+    .notice-expand-btn { background: none; border: none; color: #60a5fa; font-size: 0.82rem; font-weight: 600; cursor: pointer; padding: 4px 0 0; display: inline-block; }
+    .list-item { background: #0f172a; border: 1px solid var(--border); border-radius: 12px; padding: 12px; display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
     .list-item-main { flex: 1; min-width: 0; font-size: 0.92rem; line-height: 1.5; word-break: break-word; }
     .list-meta { font-size: 0.78rem; color: var(--muted); margin-top: 4px; }
-
-    .reply-box {
-      margin-top: 8px;
-      padding: 9px 11px;
-      background: rgba(59, 130, 246, 0.14);
-      border-left: 3px solid var(--primary);
-      border-radius: 8px;
-      font-size: 0.88rem;
-      line-height: 1.5;
-    }
-
-    .preview-img {
-      max-width: 100%;
-      max-height: 200px;
-      border-radius: 10px;
-      margin-top: 8px;
-      border: 1px solid var(--border);
-    }
+    .reply-box { margin-top: 8px; padding: 9px 11px; background: rgba(59, 130, 246, 0.14); border-left: 3px solid var(--primary); border-radius: 8px; font-size: 0.88rem; line-height: 1.5; }
+    .preview-img { max-width: 100%; max-height: 200px; border-radius: 10px; margin-top: 8px; border: 1px solid var(--border); }
   </style>
 </head>
 <body>
@@ -253,6 +78,21 @@
     </div>
 
     <div id="adminDashboard" style="display: none; flex-direction: column; gap: 14px;">
+      <!-- 後台首頁通知開關與測試按鈕 -->
+      <div class="card" style="display:flex; flex-direction:column; gap:10px;">
+        <div class="switch-row">
+          <div>
+            <div style="font-weight:700; font-size:0.95rem;">開啟通知</div>
+            <div style="font-size:0.78rem; color:var(--muted);">有新用戶回報時跳出通知提醒</div>
+          </div>
+          <label class="switch">
+            <input id="adminPushToggle" type="checkbox" />
+            <span class="slider"></span>
+          </label>
+        </div>
+        <button id="adminTestPushBtn" class="btn-primary" type="button" style="display:none; background:#0d9488; padding:10px; font-size:0.95rem;">傳送測試訊息</button>
+      </div>
+
       <button id="previewSiteBtn" class="btn-primary" type="button" style="background:#0d9488;">👁️ 預覽網頁</button>
 
       <div class="admin-tabs">
@@ -291,23 +131,14 @@
 
       <div id="panel-system" class="card admin-panel">
         <strong>暫時關閉網站（維護模式）</strong>
-        <div class="field">
-          <label for="maintStartInput">開始時間</label>
-          <input id="maintStartInput" type="datetime-local" />
-        </div>
-        <div class="field">
-          <label for="maintEndInput">結束時間</label>
-          <input id="maintEndInput" type="datetime-local" />
-        </div>
+        <div class="field"><label for="maintStartInput">開始時間</label><input id="maintStartInput" type="datetime-local" /></div>
+        <div class="field"><label for="maintEndInput">結束時間</label><input id="maintEndInput" type="datetime-local" /></div>
         <div id="maintStatusText" style="font-size: 0.9rem; color: var(--muted);"></div>
         <button id="toggleMaintBtn" class="btn-danger" type="button">暫時關閉網站</button>
 
         <hr style="border-color: var(--border); margin: 8px 0;" />
-
         <strong>公車資料雲端中繼（Firebase）</strong>
-        <p style="font-size: 0.85rem; color: var(--muted); line-height: 1.5;">
-          點選下方按鈕會嘗試從雙北政府伺服器抓取最新 .gz 資料，解壓縮精簡後上傳至 Firebase，供前台所有使用者高速讀取並解決 CORS 問題。
-        </p>
+        <p style="font-size: 0.85rem; color: var(--muted); line-height: 1.5;">點選下方按鈕會嘗試從雙北政府伺服器抓取最新 .gz 資料，解壓縮精簡後上傳至 Firebase。</p>
         <div id="relayStatusText" style="font-size: 0.85rem; color: #93c5fd;"></div>
         <button id="syncRelayBtn" class="btn-primary" type="button">同步並上傳至雲端中繼</button>
         <button id="adminLogoutBtn" class="btn-secondary" type="button">登出後台</button>
@@ -315,11 +146,75 @@
     </div>
   </div>
 
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
+    import { getMessaging, getToken, isSupported } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-messaging.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyD9T-KjeLn92A1zy9mzq5f-W_CmLTWKkq0",
+      authDomain: "bus-stop-search.firebaseapp.com",
+      databaseURL: "https://bus-stop-search-default-rtdb.asia-southeast1.firebasedatabase.app",
+      projectId: "bus-stop-search",
+      storageBucket: "bus-stop-search.firebasestorage.app",
+      messagingSenderId: "1004913211581",
+      appId: "1:1004913211581:web:5609cfb6ef9cc512701fd4",
+      measurementId: "G-W1PG9B14ZZ"
+    };
+    const VAPID_KEY = "BAX9A8leOq4UElGajDhedvCNmsxmJA1IPhyU9G1xWFK9PxnOjxDd0G2Jdk6inChPRUmTW8JRNYKULZ9rdOw9Mrw";
+    const ADMIN_PUSH_ENABLED_KEY = "tahaAdminPushEnabled";
+    const ADMIN_PUSH_ASKED_KEY = "tahaAdminPushAsked";
+    const ADMIN_DEV_ID_KEY = "tahaAdminDeviceId";
+    let adminDevId = localStorage.getItem(ADMIN_DEV_ID_KEY);
+    if (!adminDevId) { adminDevId = `adm_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`; localStorage.setItem(ADMIN_DEV_ID_KEY, adminDevId); }
+
+    let fbApp = null; try { fbApp = initializeApp(firebaseConfig); } catch {}
+
+    async function showAdminNotification(title, body) {
+      if (localStorage.getItem(ADMIN_PUSH_ENABLED_KEY) !== "1") return;
+      if (!("Notification" in window) || Notification.permission !== "granted") return;
+      try { const reg = await navigator.serviceWorker.ready; await reg.showNotification(title, { body, icon: "./icon_bus_admin.png", badge: "./icon_bus_admin.png" }); }
+      catch { new Notification(title, { body, icon: "./icon_bus_admin.png" }); }
+    }
+    async function registerAdminToken() {
+      try {
+        if (!fbApp || !(await isSupported())) return;
+        const messaging = getMessaging(fbApp), reg = await navigator.serviceWorker.ready;
+        const token = await getToken(messaging, { vapidKey: VAPID_KEY, serviceWorkerRegistration: reg });
+        if (token) {
+          await fetch(`${firebaseConfig.databaseURL}/pushTokens/admins/${adminDevId}.json`, {
+            method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ token, updatedAt: Date.now() })
+          });
+        }
+      } catch {}
+    }
+
+    window.tahaAdminNotify = { send: showAdminNotification };
+
+    const toggle = document.getElementById("adminPushToggle"), testBtn = document.getElementById("adminTestPushBtn");
+    function syncUI() { const on = localStorage.getItem(ADMIN_PUSH_ENABLED_KEY) === "1"; toggle.checked = on; testBtn.style.display = on ? "block" : "none"; }
+    syncUI();
+
+    toggle.addEventListener("change", async () => {
+      if (toggle.checked) {
+        if (localStorage.getItem(ADMIN_PUSH_ASKED_KEY) !== "1" && "Notification" in window && Notification.permission === "default") {
+          localStorage.setItem(ADMIN_PUSH_ASKED_KEY, "1");
+          if ((await Notification.requestPermission()) !== "granted") {
+            toggle.checked = false; localStorage.setItem(ADMIN_PUSH_ENABLED_KEY, "0"); syncUI(); return;
+          }
+        }
+        localStorage.setItem(ADMIN_PUSH_ENABLED_KEY, "1"); syncUI(); registerAdminToken();
+      } else {
+        localStorage.setItem(ADMIN_PUSH_ENABLED_KEY, "0"); syncUI();
+      }
+    });
+    testBtn.addEventListener("click", () => showAdminNotification("他哈等公車 — 管理後台", "通知推播測試成功！"));
+  </script>
+
   <script>
     const FIREBASE_BASE = "https://bus-stop-search-default-rtdb.asia-southeast1.firebasedatabase.app";
     const ADMIN_SESSION_KEY = "tahaAdminLoggedIn";
-    // 若前台在另一個網域／儲存庫，請改成你的前台完整網址，例如："https://你的帳號.github.io/專案名稱/index.html"
-    const FRONTEND_URL = "https://app-development-v1.github.io/Bus-Inquiry-System/index.html";
+    // 若前台在另一個網址，請改成完整網址，例如："https://你的帳號.github.io/前台專案名稱/index.html"
+    const FRONTEND_URL = "./index.html";
     const DATA_URLS = {
       tpeRoute: "https://tcgbusfs.blob.core.windows.net/blobbus/GetRoute.gz",
       tpeStop: "https://tcgbusfs.blob.core.windows.net/blobbus/GetStop.gz",
@@ -328,21 +223,11 @@
     };
 
     (function setCircleFavicon() {
-      const img = new Image();
-      img.crossOrigin = "anonymous";
+      const img = new Image(); img.crossOrigin = "anonymous";
       img.onload = () => {
-        const size = 64;
-        const canvas = document.createElement("canvas");
-        canvas.width = size;
-        canvas.height = size;
-        const ctx = canvas.getContext("2d");
-        ctx.beginPath();
-        ctx.arc(size / 2, size / 2, size / 2, 0, Math.PI * 2);
-        ctx.closePath();
-        ctx.clip();
-        ctx.drawImage(img, 0, 0, size, size);
-        const favicon = document.getElementById("favicon");
-        if (favicon) favicon.href = canvas.toDataURL("image/png");
+        const c = document.createElement("canvas"); c.width = 64; c.height = 64;
+        const ctx = c.getContext("2d"); ctx.beginPath(); ctx.arc(32, 32, 32, 0, Math.PI * 2); ctx.closePath(); ctx.clip(); ctx.drawImage(img, 0, 0, 64, 64);
+        const f = document.getElementById("favicon"); if (f) f.href = c.toDataURL("image/png");
       };
       img.src = "icon_bus_admin.png";
     })();
@@ -350,92 +235,55 @@
     document.addEventListener("gesturestart", (e) => e.preventDefault());
     document.addEventListener("gesturechange", (e) => e.preventDefault());
     document.addEventListener("gestureend", (e) => e.preventDefault());
+    if ("serviceWorker" in navigator) window.addEventListener("load", () => navigator.serviceWorker.register("./sw_admin.js").catch(() => {}));
 
-    if ("serviceWorker" in navigator) {
-      window.addEventListener("load", () => {
-        navigator.serviceWorker.register("./sw_admin.js").catch(() => {});
-      });
-    }
+    async function fbGet(p) { const r = await fetch(`${FIREBASE_BASE}/${p}.json`); if (!r.ok) throw new Error(`GET ${r.status}`); return r.json(); }
+    async function fbPost(p, d) { const r = await fetch(`${FIREBASE_BASE}/${p}.json`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(d) }); if (!r.ok) throw new Error(`POST ${r.status}`); return r.json(); }
+    async function fbPut(p, d) { const r = await fetch(`${FIREBASE_BASE}/${p}.json`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(d) }); if (!r.ok) throw new Error(`PUT ${r.status}`); return r.json(); }
+    async function fbPatch(p, d) { const r = await fetch(`${FIREBASE_BASE}/${p}.json`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(d) }); if (!r.ok) throw new Error(`PATCH ${r.status}`); return r.json(); }
+    async function fbDelete(p) { const r = await fetch(`${FIREBASE_BASE}/${p}.json`, { method: "DELETE" }); if (!r.ok) throw new Error(`DELETE ${r.status}`); return true; }
+    function fbListen(p, cb) { if (!window.EventSource) return null; const es = new EventSource(`${FIREBASE_BASE}/${p}.json`); const h = () => fbGet(p).then(cb).catch(() => {}); es.addEventListener("put", h); es.addEventListener("patch", h); return es; }
 
-    async function fbGet(path) { const r = await fetch(`${FIREBASE_BASE}/${path}.json`); if (!r.ok) throw new Error(`GET ${r.status}`); return r.json(); }
-    async function fbPost(path, data) { const r = await fetch(`${FIREBASE_BASE}/${path}.json`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(data) }); if (!r.ok) throw new Error(`POST ${r.status}`); return r.json(); }
-    async function fbPut(path, data) { const r = await fetch(`${FIREBASE_BASE}/${path}.json`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(data) }); if (!r.ok) throw new Error(`PUT ${r.status}`); return r.json(); }
-    async function fbPatch(path, data) { const r = await fetch(`${FIREBASE_BASE}/${path}.json`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(data) }); if (!r.ok) throw new Error(`PATCH ${r.status}`); return r.json(); }
-    async function fbDelete(path) { const r = await fetch(`${FIREBASE_BASE}/${path}.json`, { method: "DELETE" }); if (!r.ok) throw new Error(`DELETE ${r.status}`); return true; }
-
-    function formatDisplayDateTime(str) {
-      if (!str) return "";
-      const d = new Date(str);
-      if (isNaN(d.getTime())) return String(str).replace(/:/g, "：");
-      const pad = (n) => String(n).padStart(2, "0");
-      return `${d.getFullYear()}年${d.getMonth() + 1}月${d.getDate()}日 ${pad(d.getHours())}：${pad(d.getMinutes())}`;
-    }
-    function getCurrentDateTimeLocalValue() {
-      const d = new Date();
-      const pad = (n) => String(n).padStart(2, "0");
-      return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
-    }
-    function escapeHtml(str) { return String(str || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
+    function formatDisplayDateTime(str) { if (!str) return ""; const d = new Date(str); if (isNaN(d.getTime())) return String(str).replace(/:/g, "："); const p = (n) => String(n).padStart(2, "0"); return `${d.getFullYear()}年${d.getMonth() + 1}月${d.getDate()}日 ${p(d.getHours())}：${p(d.getMinutes())}`; }
+    function getCurrentDateTimeLocalValue() { const d = new Date(), p = (n) => String(n).padStart(2, "0"); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`; }
+    function escapeHtml(s) { return String(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
     function isImeComposing(e) { return e.isComposing || e.keyCode === 229; }
+    function sortNoticesList(obj) { if (!obj) return []; return Object.entries(obj).map(([id, v]) => ({ id, ...v })).sort((a, b) => { const ha = typeof a.sortOrder === "number", hb = typeof b.sortOrder === "number"; if (ha && hb && a.sortOrder !== b.sortOrder) return a.sortOrder - b.sortOrder; return new Date(b.timeRaw || b.createdAt || 0).getTime() - new Date(a.timeRaw || a.createdAt || 0).getTime(); }); }
+    function buildExpandableNoticeHtml(t, k) { const r = String(t || ""), s = escapeHtml(r).replace(/\n/g, "<br>"); if (r.split("\n").length < 4 && r.length <= 85) return `<div>${s}</div>`; return `<div><div id="notice-text-${k}" class="notice-body collapsed">${s}</div><button type="button" class="notice-expand-btn" data-expand-target="notice-text-${k}">展開全文 ▾</button></div>`; }
+    document.addEventListener("click", (e) => { const b = e.target.closest("[data-expand-target]"); if (!b) return; const t = document.getElementById(b.dataset.expandTarget); if (!t) return; b.textContent = t.classList.toggle("collapsed") ? "展開全文 ▾" : "收合 ▴"; });
+    async function fetchAndDecompressGz(url) { const r = await fetch(url); if (!r.ok) throw new Error(`HTTP ${r.status}`); return JSON.parse(await new Response(r.body.pipeThrough(new DecompressionStream("gzip"))).text()); }
 
-    function sortNoticesList(dataObj) {
-      if (!dataObj) return [];
-      return Object.entries(dataObj).map(([id, v]) => ({ id, ...v })).sort((a, b) => {
-        const hasA = typeof a.sortOrder === "number", hasB = typeof b.sortOrder === "number";
-        if (hasA && hasB && a.sortOrder !== b.sortOrder) return a.sortOrder - b.sortOrder;
-        return new Date(b.timeRaw || b.createdAt || 0).getTime() - new Date(a.timeRaw || a.createdAt || 0).getTime();
+    const loginCard = document.getElementById("adminLoginCard"), dashboard = document.getElementById("adminDashboard"), pwdInput = document.getElementById("adminPwdInput");
+    let editingNoticeId = null, adminNoticeItems = [], knownFeedbackIds = null;
+
+    function startFeedbackWatcher() {
+      fbGet("feedbacks").then((d) => { knownFeedbackIds = new Set(d ? Object.keys(d) : []); }).catch(() => {});
+      fbListen("feedbacks", (d) => {
+        if (!d) return;
+        const ids = Object.keys(d);
+        if (knownFeedbackIds) {
+          for (const id of ids) {
+            if (!knownFeedbackIds.has(id)) {
+              const item = d[id];
+              window.tahaAdminNotify?.send(`收到新的用戶回報（${item?.user || "匿名"}）`, item?.text || "用戶上傳了回報圖片");
+              loadAdminFeedbacks();
+              break;
+            }
+          }
+        }
+        knownFeedbackIds = new Set(ids);
       });
     }
-
-    function buildExpandableNoticeHtml(text, idKey) {
-      const raw = String(text || "");
-      const safe = escapeHtml(raw).replace(/\n/g, "<br>");
-      if (raw.split("\n").length < 4 && raw.length <= 85) return `<div>${safe}</div>`;
-      return `<div><div id="notice-text-${idKey}" class="notice-body collapsed">${safe}</div><button type="button" class="notice-expand-btn" data-expand-target="notice-text-${idKey}">展開全文 ▾</button></div>`;
-    }
-
-    document.addEventListener("click", (e) => {
-      const btn = e.target.closest("[data-expand-target]");
-      if (!btn) return;
-      const target = document.getElementById(btn.dataset.expandTarget);
-      if (!target) return;
-      const collapsed = target.classList.toggle("collapsed");
-      btn.textContent = collapsed ? "展開全文 ▾" : "收合 ▴";
-    });
-
-    async function fetchAndDecompressGz(url) {
-      const res = await fetch(url);
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const ds = new DecompressionStream("gzip");
-      return JSON.parse(await new Response(res.body.pipeThrough(ds)).text());
-    }
-
-    const loginCard = document.getElementById("adminLoginCard");
-    const dashboard = document.getElementById("adminDashboard");
-    const pwdInput = document.getElementById("adminPwdInput");
-    let editingNoticeId = null, adminNoticeItems = [];
 
     function showDashboard() {
-      loginCard.style.display = "none";
-      dashboard.style.display = "flex";
-      loadAdminFeedbacks();
-      loadAdminNotices();
-      loadAdminMaintenance();
+      loginCard.style.display = "none"; dashboard.style.display = "flex";
+      loadAdminFeedbacks(); loadAdminNotices(); loadAdminMaintenance(); startFeedbackWatcher();
     }
-
     function doLogin() {
-      if (pwdInput.value === "0126") {
-        sessionStorage.setItem(ADMIN_SESSION_KEY, "1");
-        localStorage.setItem(ADMIN_SESSION_KEY, "1");
-        showDashboard();
-      } else {
-        alert("密碼錯誤！");
-      }
+      if (pwdInput.value === "0126") { sessionStorage.setItem(ADMIN_SESSION_KEY, "1"); localStorage.setItem(ADMIN_SESSION_KEY, "1"); showDashboard(); }
+      else alert("密碼錯誤！");
     }
-
-    if (sessionStorage.getItem(ADMIN_SESSION_KEY) === "1" || localStorage.getItem(ADMIN_SESSION_KEY) === "1") {
-      showDashboard();
-    }
+    if (sessionStorage.getItem(ADMIN_SESSION_KEY) === "1" || localStorage.getItem(ADMIN_SESSION_KEY) === "1") showDashboard();
 
     document.getElementById("adminLoginBtn").addEventListener("click", doLogin);
     pwdInput.addEventListener("keydown", (e) => { if (!isImeComposing(e) && e.key === "Enter") doLogin(); });
@@ -443,208 +291,90 @@
       const sep = FRONTEND_URL.includes("?") ? "&" : "?";
       location.href = `${FRONTEND_URL}${sep}mode=preview&return=${encodeURIComponent(location.href)}`;
     });
-    document.getElementById("adminLogoutBtn").addEventListener("click", () => {
-      sessionStorage.removeItem(ADMIN_SESSION_KEY);
-      localStorage.removeItem(ADMIN_SESSION_KEY);
-      pwdInput.value = "";
-      dashboard.style.display = "none";
-      loginCard.style.display = "block";
-    });
+    document.getElementById("adminLogoutBtn").addEventListener("click", () => { sessionStorage.removeItem(ADMIN_SESSION_KEY); localStorage.removeItem(ADMIN_SESSION_KEY); pwdInput.value = ""; dashboard.style.display = "none"; loginCard.style.display = "block"; });
 
-    document.querySelectorAll(".tab-btn").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
-        document.querySelectorAll(".admin-panel").forEach((p) => p.classList.remove("show"));
-        btn.classList.add("active");
-        document.getElementById(`panel-${btn.dataset.tab}`).classList.add("show");
-      });
-    });
+    document.querySelectorAll(".tab-btn").forEach((btn) => btn.addEventListener("click", () => {
+      document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
+      document.querySelectorAll(".admin-panel").forEach((p) => p.classList.remove("show"));
+      btn.classList.add("active"); document.getElementById(`panel-${btn.dataset.tab}`).classList.add("show");
+    }));
 
     async function loadAdminFeedbacks() {
-      const el = document.getElementById("adminFeedbackList");
-      el.innerHTML = `<div style="color:var(--muted);">載入中...</div>`;
+      const el = document.getElementById("adminFeedbackList"); el.innerHTML = `<div style="color:var(--muted);">載入中...</div>`;
       try {
-        const data = await fbGet("feedbacks");
-        if (!data) { el.innerHTML = `<div style="color:var(--muted);">目前沒有回報紀錄</div>`; return; }
+        const data = await fbGet("feedbacks"); if (!data) { el.innerHTML = `<div style="color:var(--muted);">目前沒有回報紀錄</div>`; return; }
         const items = Object.entries(data).map(([id, v]) => ({ id, ...v })).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
-        el.innerHTML = items.map((f) => `
-          <div class="list-item"><div class="list-item-main">
-            <div><strong>回報者：</strong>${escapeHtml(f.user || "匿名")}</div>
-            <div><strong>查詢：</strong>${escapeHtml(f.route || "-")} → ${escapeHtml(f.dest || "-")}</div>
-            <div style="margin-top:4px;">${escapeHtml(f.text || "（無文字敘述）").replace(/\n/g, "<br>")}</div>
-            ${f.image ? `<img src="${f.image}" class="preview-img" alt="回報圖片" />` : ""}
-            <div class="list-meta">${escapeHtml(f.timeText || "")}</div>
-            ${f.reply ? `<div class="reply-box"><strong style="color:#60a5fa;">管理員回覆：</strong><br>${escapeHtml(f.reply).replace(/\n/g, "<br>")}<div class="list-meta">${escapeHtml(f.replyTime || "")}</div></div>` : ""}
-            <div style="margin-top:8px;display:flex;flex-direction:column;gap:6px;">
-              <textarea id="reply-input-${f.id}" placeholder="輸入回覆內容..." style="min-height:68px;font-size:0.9rem;">${escapeHtml(f.reply || "")}</textarea>
-              <div style="display:flex;gap:6px;">
-                <button class="btn-small" data-save-reply="${f.id}" type="button">${f.reply ? "修改回覆" : "送出回覆"}</button>
-                ${f.reply ? `<button class="btn-danger-outline" data-del-reply="${f.id}" type="button">刪除回覆</button>` : ""}
-              </div>
-            </div>
-          </div><button class="btn-danger-outline" data-del-fb="${f.id}" type="button">刪除</button></div>
-        `).join("");
-      } catch (err) { el.innerHTML = `<div style="color:#f87171;">載入失敗</div>`; }
+        el.innerHTML = items.map((f) => `<div class="list-item"><div class="list-item-main"><div><strong>回報者：</strong>${escapeHtml(f.user || "匿名")}</div><div><strong>查詢：</strong>${escapeHtml(f.route || "-")} → ${escapeHtml(f.dest || "-")}</div><div style="margin-top:4px;">${escapeHtml(f.text || "（無文字敘述）").replace(/\n/g, "<br>")}</div>${f.image ? `<img src="${f.image}" class="preview-img" alt="回報圖片" />` : ""}<div class="list-meta">${escapeHtml(f.timeText || "")}</div>${f.reply ? `<div class="reply-box"><strong style="color:#60a5fa;">管理員回覆：</strong><br>${escapeHtml(f.reply).replace(/\n/g, "<br>")}<div class="list-meta">${escapeHtml(f.replyTime || "")}</div></div>` : ""}<div style="margin-top:8px;display:flex;flex-direction:column;gap:6px;"><textarea id="reply-input-${f.id}" placeholder="輸入回覆內容..." style="min-height:68px;font-size:0.9rem;">${escapeHtml(f.reply || "")}</textarea><div style="display:flex;gap:6px;"><button class="btn-small" data-save-reply="${f.id}" type="button">${f.reply ? "修改回覆" : "送出回覆"}</button>${f.reply ? `<button class="btn-danger-outline" data-del-reply="${f.id}" type="button">刪除回覆</button>` : ""}</div></div></div><button class="btn-danger-outline" data-del-fb="${f.id}" type="button">刪除</button></div>`).join("");
+      } catch { el.innerHTML = `<div style="color:#f87171;">載入失敗</div>`; }
     }
     document.getElementById("reloadFeedbacksBtn").addEventListener("click", loadAdminFeedbacks);
     document.getElementById("adminFeedbackList").addEventListener("click", async (e) => {
-      const saveReplyId = e.target.dataset.saveReply;
-      if (saveReplyId) {
-        const replyText = document.getElementById(`reply-input-${saveReplyId}`).value.trim();
-        if (!replyText) { alert("請輸入回覆內容"); return; }
-        await fbPatch(`feedbacks/${saveReplyId}`, { reply: replyText, replyTime: formatDisplayDateTime(getCurrentDateTimeLocalValue()) });
-        loadAdminFeedbacks(); return;
-      }
-      const delReplyId = e.target.dataset.delReply;
-      if (delReplyId && confirm("確定要刪除此則回覆？")) {
-        await fbPatch(`feedbacks/${delReplyId}`, { reply: null, replyTime: null });
-        loadAdminFeedbacks(); return;
-      }
-      const id = e.target.dataset.delFb;
-      if (!id || !confirm("確定刪除此筆回報？")) return;
-      await fbDelete(`feedbacks/${id}`);
-      loadAdminFeedbacks();
+      const sr = e.target.dataset.saveReply; if (sr) { const t = document.getElementById(`reply-input-${sr}`).value.trim(); if (!t) { alert("請輸入回覆內容"); return; } await fbPatch(`feedbacks/${sr}`, { reply: t, replyTime: formatDisplayDateTime(getCurrentDateTimeLocalValue()) }); loadAdminFeedbacks(); return; }
+      const dr = e.target.dataset.delReply; if (dr && confirm("確定要刪除此則回覆？")) { await fbPatch(`feedbacks/${dr}`, { reply: null, replyTime: null }); loadAdminFeedbacks(); return; }
+      const id = e.target.dataset.delFb; if (id && confirm("確定刪除此筆回報？")) { await fbDelete(`feedbacks/${id}`); loadAdminFeedbacks(); }
     });
 
-    const noticeTimeInput = document.getElementById("noticeTimeInput");
-    const noticeContentInput = document.getElementById("noticeContentInput");
-    const saveNoticeBtn = document.getElementById("saveNoticeBtn");
-    const cancelEditBtn = document.getElementById("cancelEditNoticeBtn");
-    const noticeFormTitle = document.getElementById("noticeFormTitle");
-    const toggleAdminNoticeListBtn = document.getElementById("toggleAdminNoticeListBtn");
-    const toggleAdminNoticeArrow = document.getElementById("toggleAdminNoticeArrow");
-    const adminNoticeList = document.getElementById("adminNoticeList");
-
-    toggleAdminNoticeListBtn.addEventListener("click", () => {
-      const isOpen = adminNoticeList.style.display === "flex";
-      adminNoticeList.style.display = isOpen ? "none" : "flex";
-      toggleAdminNoticeArrow.textContent = isOpen ? "▾" : "▴";
-    });
+    const noticeTimeInput = document.getElementById("noticeTimeInput"), noticeContentInput = document.getElementById("noticeContentInput");
+    const saveNoticeBtn = document.getElementById("saveNoticeBtn"), cancelEditBtn = document.getElementById("cancelEditNoticeBtn");
+    const noticeFormTitle = document.getElementById("noticeFormTitle"), toggleAdminNoticeListBtn = document.getElementById("toggleAdminNoticeListBtn");
+    const toggleAdminNoticeArrow = document.getElementById("toggleAdminNoticeArrow"), adminNoticeList = document.getElementById("adminNoticeList");
+    toggleAdminNoticeListBtn.addEventListener("click", () => { const open = adminNoticeList.style.display === "flex"; adminNoticeList.style.display = open ? "none" : "flex"; toggleAdminNoticeArrow.textContent = open ? "▾" : "▴"; });
 
     async function loadAdminNotices() {
       try {
         adminNoticeItems = sortNoticesList(await fbGet("notices"));
         if (!adminNoticeItems.length) { adminNoticeList.innerHTML = `<div style="color:var(--muted);">尚無已發布通知</div>`; return; }
-        adminNoticeList.innerHTML = adminNoticeItems.map((n, idx) => `
-          <div class="list-item"><div class="list-item-main">
-            ${buildExpandableNoticeHtml(n.content, `admin-${idx}`)}
-            <div class="list-meta">${escapeHtml(formatDisplayDateTime(n.timeRaw || n.time) || n.time || "")}</div>
-          </div><div style="display:flex;flex-direction:column;gap:6px;">
-            <div style="display:flex;gap:4px;">
-              <button class="btn-small" data-move-up="${idx}" ${idx === 0 ? "disabled style='opacity:0.4;'" : ""} type="button">↑</button>
-              <button class="btn-small" data-move-down="${idx}" ${idx === adminNoticeItems.length - 1 ? "disabled style='opacity:0.4;'" : ""} type="button">↓</button>
-            </div>
-            <button class="btn-small" data-edit-notice="${n.id}" data-edit-time="${escapeHtml(n.timeRaw || "")}" data-edit-content="${escapeHtml(n.content || "")}" type="button">修改</button>
-            <button class="btn-danger-outline" data-del-notice="${n.id}" type="button">刪除</button>
-          </div></div>
-        `).join("");
-      } catch (err) { adminNoticeList.innerHTML = `<div style="color:#f87171;">載入失敗</div>`; }
+        adminNoticeList.innerHTML = adminNoticeItems.map((n, idx) => `<div class="list-item"><div class="list-item-main">${buildExpandableNoticeHtml(n.content, `admin-${idx}`)}<div class="list-meta">${escapeHtml(formatDisplayDateTime(n.timeRaw || n.time) || n.time || "")}</div></div><div style="display:flex;flex-direction:column;gap:6px;"><div style="display:flex;gap:4px;"><button class="btn-small" data-move-up="${idx}" ${idx === 0 ? "disabled style='opacity:0.4;'" : ""} type="button">↑</button><button class="btn-small" data-move-down="${idx}" ${idx === adminNoticeItems.length - 1 ? "disabled style='opacity:0.4;'" : ""} type="button">↓</button></div><button class="btn-small" data-edit-notice="${n.id}" data-edit-time="${escapeHtml(n.timeRaw || "")}" data-edit-content="${escapeHtml(n.content || "")}" type="button">修改</button><button class="btn-danger-outline" data-del-notice="${n.id}" type="button">刪除</button></div></div>`).join("");
+      } catch { adminNoticeList.innerHTML = `<div style="color:#f87171;">載入失敗</div>`; }
     }
-
-    async function persistNoticeOrder() {
-      const updates = {};
-      adminNoticeItems.forEach((item, index) => { updates[`${item.id}/sortOrder`] = index; });
-      await fbPatch("notices", updates);
-    }
-
+    async function persistNoticeOrder() { const u = {}; adminNoticeItems.forEach((item, i) => { u[`${item.id}/sortOrder`] = i; }); await fbPatch("notices", u); }
     saveNoticeBtn.addEventListener("click", async () => {
-      const content = noticeContentInput.value.trim(); if (!content) { alert("請輸入通知內容"); return; }
-      const timeRaw = noticeTimeInput.value || getCurrentDateTimeLocalValue();
-      const payload = { content, timeRaw, time: formatDisplayDateTime(timeRaw), createdAt: Date.now() };
-      if (editingNoticeId) {
-        await fbPut(`notices/${editingNoticeId}`, payload);
-        editingNoticeId = null; noticeFormTitle.textContent = "新增通知"; saveNoticeBtn.textContent = "送出通知"; cancelEditBtn.style.display = "none";
-      } else { await fbPost("notices", payload); }
+      const c = noticeContentInput.value.trim(); if (!c) { alert("請輸入通知內容"); return; }
+      const tr = noticeTimeInput.value || getCurrentDateTimeLocalValue();
+      const pl = { content: c, timeRaw: tr, time: formatDisplayDateTime(tr), createdAt: Date.now() };
+      if (editingNoticeId) { await fbPut(`notices/${editingNoticeId}`, pl); editingNoticeId = null; noticeFormTitle.textContent = "新增通知"; saveNoticeBtn.textContent = "送出通知"; cancelEditBtn.style.display = "none"; }
+      else await fbPost("notices", pl);
       noticeTimeInput.value = ""; noticeContentInput.value = ""; loadAdminNotices();
     });
-
-    cancelEditBtn.addEventListener("click", () => {
-      editingNoticeId = null; noticeTimeInput.value = ""; noticeContentInput.value = "";
-      noticeFormTitle.textContent = "新增通知"; saveNoticeBtn.textContent = "送出通知"; cancelEditBtn.style.display = "none";
-    });
-
+    cancelEditBtn.addEventListener("click", () => { editingNoticeId = null; noticeTimeInput.value = ""; noticeContentInput.value = ""; noticeFormTitle.textContent = "新增通知"; saveNoticeBtn.textContent = "送出通知"; cancelEditBtn.style.display = "none"; });
     adminNoticeList.addEventListener("click", async (e) => {
-      if (e.target.dataset.moveUp !== undefined) {
-        const idx = Number(e.target.dataset.moveUp);
-        if (idx > 0) { [adminNoticeItems[idx - 1], adminNoticeItems[idx]] = [adminNoticeItems[idx], adminNoticeItems[idx - 1]]; await persistNoticeOrder(); loadAdminNotices(); }
-        return;
-      }
-      if (e.target.dataset.moveDown !== undefined) {
-        const idx = Number(e.target.dataset.moveDown);
-        if (idx < adminNoticeItems.length - 1) { [adminNoticeItems[idx], adminNoticeItems[idx + 1]] = [adminNoticeItems[idx + 1], adminNoticeItems[idx]]; await persistNoticeOrder(); loadAdminNotices(); }
-        return;
-      }
-      if (e.target.dataset.editNotice) {
-        editingNoticeId = e.target.dataset.editNotice;
-        noticeTimeInput.value = e.target.dataset.editTime || "";
-        noticeContentInput.value = e.target.dataset.editContent || "";
-        noticeFormTitle.textContent = "修改通知"; saveNoticeBtn.textContent = "儲存修改"; cancelEditBtn.style.display = "block";
-        return;
-      }
-      const delId = e.target.dataset.delNotice;
-      if (delId && confirm("確定要刪除此通知？")) { await fbDelete(`notices/${delId}`); loadAdminNotices(); }
+      if (e.target.dataset.moveUp !== undefined) { const i = Number(e.target.dataset.moveUp); if (i > 0) { [adminNoticeItems[i - 1], adminNoticeItems[i]] = [adminNoticeItems[i], adminNoticeItems[i - 1]]; await persistNoticeOrder(); loadAdminNotices(); } return; }
+      if (e.target.dataset.moveDown !== undefined) { const i = Number(e.target.dataset.moveDown); if (i < adminNoticeItems.length - 1) { [adminNoticeItems[i], adminNoticeItems[i + 1]] = [adminNoticeItems[i + 1], adminNoticeItems[i]]; await persistNoticeOrder(); loadAdminNotices(); } return; }
+      if (e.target.dataset.editNotice) { editingNoticeId = e.target.dataset.editNotice; noticeTimeInput.value = e.target.dataset.editTime || ""; noticeContentInput.value = e.target.dataset.editContent || ""; noticeFormTitle.textContent = "修改通知"; saveNoticeBtn.textContent = "儲存修改"; cancelEditBtn.style.display = "block"; return; }
+      const d = e.target.dataset.delNotice; if (d && confirm("確定要刪除此通知？")) { await fbDelete(`notices/${d}`); loadAdminNotices(); }
     });
 
     let currentMaintEnabled = false, savedMaintStart = "", savedMaintEnd = "";
-    const maintStartInput = document.getElementById("maintStartInput");
-    const maintEndInput = document.getElementById("maintEndInput");
-    const maintStatusText = document.getElementById("maintStatusText");
-    const toggleMaintBtn = document.getElementById("toggleMaintBtn");
-
+    const maintStartInput = document.getElementById("maintStartInput"), maintEndInput = document.getElementById("maintEndInput"), maintStatusText = document.getElementById("maintStatusText"), toggleMaintBtn = document.getElementById("toggleMaintBtn");
     function updateMaintButtonUI() {
-      if (!currentMaintEnabled) {
-        maintStatusText.innerHTML = `<span style="color:#34d399;font-weight:700;">目前狀態：網站正常運作中</span>`;
-        toggleMaintBtn.textContent = "暫時關閉網站"; toggleMaintBtn.style.background = "#dc2626"; toggleMaintBtn.dataset.mode = "enable";
-        return;
-      }
-      const changed = maintStartInput.value !== savedMaintStart || maintEndInput.value !== savedMaintEnd;
+      if (!currentMaintEnabled) { maintStatusText.innerHTML = `<span style="color:#34d399;font-weight:700;">目前狀態：網站正常運作中</span>`; toggleMaintBtn.textContent = "暫時關閉網站"; toggleMaintBtn.style.background = "#dc2626"; toggleMaintBtn.dataset.mode = "enable"; return; }
+      const ch = maintStartInput.value !== savedMaintStart || maintEndInput.value !== savedMaintEnd;
       maintStatusText.innerHTML = `<span style="color:#f87171;font-weight:700;">目前狀態：網站已暫時關閉（維護中）</span>`;
-      if (changed) {
-        toggleMaintBtn.textContent = "更新維護時間"; toggleMaintBtn.style.background = "#d97706"; toggleMaintBtn.dataset.mode = "updateTime";
-      } else {
-        toggleMaintBtn.textContent = "解除維護，恢復網頁使用"; toggleMaintBtn.style.background = "#16a34a"; toggleMaintBtn.dataset.mode = "disable";
-      }
+      if (ch) { toggleMaintBtn.textContent = "更新維護時間"; toggleMaintBtn.style.background = "#d97706"; toggleMaintBtn.dataset.mode = "updateTime"; }
+      else { toggleMaintBtn.textContent = "解除維護，恢復網頁使用"; toggleMaintBtn.style.background = "#16a34a"; toggleMaintBtn.dataset.mode = "disable"; }
     }
-
-    async function loadAdminMaintenance() {
-      const maint = await fbGet("maintenance");
-      currentMaintEnabled = !!(maint && maint.enabled);
-      savedMaintStart = (maint && maint.start) || "";
-      savedMaintEnd = (maint && maint.end) || "";
-      maintStartInput.value = savedMaintStart;
-      maintEndInput.value = savedMaintEnd;
-      updateMaintButtonUI();
-    }
-    maintStartInput.addEventListener("input", updateMaintButtonUI);
-    maintStartInput.addEventListener("change", updateMaintButtonUI);
-    maintEndInput.addEventListener("input", updateMaintButtonUI);
-    maintEndInput.addEventListener("change", updateMaintButtonUI);
-
+    async function loadAdminMaintenance() { const m = await fbGet("maintenance"); currentMaintEnabled = !!(m && m.enabled); savedMaintStart = m?.start || ""; savedMaintEnd = m?.end || ""; maintStartInput.value = savedMaintStart; maintEndInput.value = savedMaintEnd; updateMaintButtonUI(); }
+    maintStartInput.addEventListener("input", updateMaintButtonUI); maintStartInput.addEventListener("change", updateMaintButtonUI);
+    maintEndInput.addEventListener("input", updateMaintButtonUI); maintEndInput.addEventListener("change", updateMaintButtonUI);
     toggleMaintBtn.addEventListener("click", async () => {
-      const mode = toggleMaintBtn.dataset.mode;
-      if (mode === "updateTime") {
+      const m = toggleMaintBtn.dataset.mode;
+      if (m === "updateTime") {
         await fbPut("maintenance", { enabled: true, extended: true, start: maintStartInput.value, end: maintEndInput.value, updatedAt: Date.now() });
-        savedMaintStart = maintStartInput.value; savedMaintEnd = maintEndInput.value;
-        updateMaintButtonUI(); alert("已同步更新使用者端的維護時間（標示為已延長）！"); return;
+        savedMaintStart = maintStartInput.value; savedMaintEnd = maintEndInput.value; updateMaintButtonUI(); alert("已同步更新使用者端的維護時間（標示為已延長）！"); return;
       }
-      const nextState = mode === "enable";
-      await fbPut("maintenance", { enabled: nextState, extended: false, start: maintStartInput.value, end: maintEndInput.value, updatedAt: Date.now() });
-      await loadAdminMaintenance();
-      alert(nextState ? "已開啟維護模式，使用者端目前無法使用。" : "已解除維護模式，網站已恢復正常！");
+      const next = m === "enable";
+      await fbPut("maintenance", { enabled: next, extended: false, start: maintStartInput.value, end: maintEndInput.value, updatedAt: Date.now() });
+      await loadAdminMaintenance(); alert(next ? "已開啟維護模式，使用者端目前無法使用。" : "已解除維護模式，網站已恢復正常！");
     });
 
     document.getElementById("syncRelayBtn").addEventListener("click", async () => {
-      const relayStatus = document.getElementById("relayStatusText");
-      relayStatus.textContent = "正在下載並解壓縮雙北資料，請稍候...";
+      const rs = document.getElementById("relayStatusText"); rs.textContent = "正在下載並解壓縮雙北資料，請稍候...";
       try {
-        const [tpeRoute, tpeStop, ntpRoute, ntpStop] = await Promise.all([
-          fetchAndDecompressGz(DATA_URLS.tpeRoute), fetchAndDecompressGz(DATA_URLS.tpeStop),
-          fetchAndDecompressGz(DATA_URLS.ntpRoute), fetchAndDecompressGz(DATA_URLS.ntpStop)
-        ]);
-        relayStatus.textContent = "正在上傳至 Firebase 雲端中繼...";
+        const [tpeRoute, tpeStop, ntpRoute, ntpStop] = await Promise.all([fetchAndDecompressGz(DATA_URLS.tpeRoute), fetchAndDecompressGz(DATA_URLS.tpeStop), fetchAndDecompressGz(DATA_URLS.ntpRoute), fetchAndDecompressGz(DATA_URLS.ntpStop)]);
+        rs.textContent = "正在上傳至 Firebase 雲端中繼...";
         await fbPut("busDataCache", { tpeRoute, tpeStop, ntpRoute, ntpStop, updatedAt: Date.now() });
-        relayStatus.textContent = `同步完成！（${formatDisplayDateTime(getCurrentDateTimeLocalValue())}）`;
-      } catch (err) { relayStatus.textContent = `同步失敗：${err.message}`; }
+        rs.textContent = `同步完成！（${formatDisplayDateTime(getCurrentDateTimeLocalValue())}）`;
+      } catch (e) { rs.textContent = `同步失敗：${e.message}`; }
     });
   </script>
 </body>
