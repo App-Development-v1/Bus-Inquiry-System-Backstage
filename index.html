@@ -253,6 +253,8 @@
     </div>
 
     <div id="adminDashboard" style="display: none; flex-direction: column; gap: 14px;">
+      <button id="previewSiteBtn" class="btn-primary" type="button" style="background:#0d9488;">👁️ 預覽網頁</button>
+
       <div class="admin-tabs">
         <button class="tab-btn active" data-tab="feedbacks" type="button">回報列表</button>
         <button class="tab-btn" data-tab="notices" type="button">通知管理</button>
@@ -316,6 +318,8 @@
   <script>
     const FIREBASE_BASE = "https://bus-stop-search-default-rtdb.asia-southeast1.firebasedatabase.app";
     const ADMIN_SESSION_KEY = "tahaAdminLoggedIn";
+    // 若前台在另一個網域／儲存庫，請改成你的前台完整網址，例如："https://你的帳號.github.io/專案名稱/index.html"
+    const FRONTEND_URL = "./index.html";
     const DATA_URLS = {
       tpeRoute: "https://tcgbusfs.blob.core.windows.net/blobbus/GetRoute.gz",
       tpeStop: "https://tcgbusfs.blob.core.windows.net/blobbus/GetStop.gz",
@@ -435,6 +439,10 @@
 
     document.getElementById("adminLoginBtn").addEventListener("click", doLogin);
     pwdInput.addEventListener("keydown", (e) => { if (!isImeComposing(e) && e.key === "Enter") doLogin(); });
+    document.getElementById("previewSiteBtn").addEventListener("click", () => {
+      const sep = FRONTEND_URL.includes("?") ? "&" : "?";
+      location.href = `${FRONTEND_URL}${sep}mode=preview&return=${encodeURIComponent(location.href)}`;
+    });
     document.getElementById("adminLogoutBtn").addEventListener("click", () => {
       sessionStorage.removeItem(ADMIN_SESSION_KEY);
       localStorage.removeItem(ADMIN_SESSION_KEY);
