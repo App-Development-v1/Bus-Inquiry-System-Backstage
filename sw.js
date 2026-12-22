@@ -1,4 +1,4 @@
-const CACHE_NAME = "bus-admin-v4";
+const CACHE_NAME = "bus-admin-v6";
 const STATIC_ASSETS = [
   "./admin.html",
   "./manifest_admin.json",
@@ -29,6 +29,7 @@ self.addEventListener("fetch", (event) => {
   if (event.request.method !== "GET") return;
   if (event.request.url.includes("firebasedatabase.app")) return;
   if (event.request.url.includes("gstatic.com")) return;
+  if (event.request.url.includes("script.google.com")) return;
 
   event.respondWith(
     fetch(event.request)
