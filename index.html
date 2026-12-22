@@ -138,7 +138,7 @@
 
         <hr style="border-color: var(--border); margin: 8px 0;" />
         <strong>公車資料雲端中繼（Firebase）</strong>
-        <p style="font-size: 0.85rem; color: var(--muted); line-height: 1.5;">點選下方按鈕會嘗試從雙北政府伺服器抓取最新 .gz 資料，解壓縮精簡後上傳至 Firebase。</p>
+        <p style="font-size: 0.85rem; color: var(--muted); line-height: 1.5;">點選下方按鈕會嘗試從雙北政府伺服器抓取最新 .gz 資料，解壓縮精簡後分批上傳至 Firebase。</p>
         <div id="relayStatusText" style="font-size: 0.85rem; color: #93c5fd;"></div>
         <button id="syncRelayBtn" class="btn-primary" type="button">同步並上傳至雲端中繼</button>
         <button id="adminLogoutBtn" class="btn-secondary" type="button">登出後台</button>
@@ -427,7 +427,14 @@
       }
       const next = m === "enable";
       await fbPut("maintenance", { enabled: next, extended: false, start: maintStartInput.value, end: maintEndInput.value, updatedAt: Date.now() });
-      if (!next) {
+      if (next) {
+        const endDisplay = formatDisplayDateTime(maintEndInput.value) || "另行公告";
+        sendPushViaGas({
+          target: "users",
+          title: "系統維護通知",
+          body: `親愛的用戶您好，系統維護作業進行中，網站將暫時關閉，預計於${endDisplay}恢復使用，造成您的不便，敬請見諒！`
+        });
+      } else {
         sendPushViaGas({ target: "users", title: "系統維護完成通知", body: "系統維護工作已完成，恢復正常使用，感謝您的耐心等待！" });
       }
       await loadAdminMaintenance();
@@ -435,13 +442,54 @@
     });
 
     document.getElementById("syncRelayBtn").addEventListener("click", async () => {
-      const rs = document.getElementById("relayStatusText"); rs.textContent = "正在下載並解壓縮雙北資料，請稍候...";
+      const rs = document.getElementById("relayStatusText");
+      rs.textContent = "正在下載並解壓縮雙北資料，請稍候...";
       try {
-        const [tpeRoute, tpeStop, ntpRoute, ntpStop] = await Promise.all([fetchAndDecompressGz(DATA_URLS.tpeRoute), fetchAndDecompressGz(DATA_URLS.tpeStop), fetchAndDecompressGz(DATA_URLS.ntpRoute), fetchAndDecompressGz(DATA_URLS.ntpStop)]);
-        rs.textContent = "正在上傳至 Firebase 雲端中繼...";
-        await fbPut("busDataCache", { tpeRoute, tpeStop, ntpRoute, ntpStop, updatedAt: Date.now() });
+        const [tpeRouteRaw, tpeStopRaw, ntpRouteRaw, ntpStopRaw] = await Promise.all([
+          fetchAndDecompressGz(DATA_URLS.tpeRoute),
+          fetchAndDecompressGz(DATA_URLS.tpeStop),
+          fetchAndDecompressGz(DATA_URLS.ntpRoute),
+          fetchAndDecompressGz(DATA_URLS.ntpStop)
+        ]);
+
+        const slimRoutes = (json) => ({
+          BusInfo: (json?.BusInfo || json?.busInfo || []).map((r) => ({
+            Id: r.Id ?? r.routeId ?? r.id ?? "",
+            nameZh: r.nameZh || r.routeName || r.name || "",
+            departureZh: r.departureZh || "",
+            destinationZh: r.destinationZh || ""
+          }))
+        });
+
+        const slimStops = (json) => ({
+          BusInfo: (json?.BusInfo || json?.busInfo || []).map((s) => ({
+            routeId: s.routeId ?? s.RouteID ?? "",
+            Id: s.Id ?? s.stopId ?? s.StopID ?? s.id ?? "",
+            nameZh: (s.nameZh || s.StopName || "").trim(),
+            goBack: s.goBack ?? s.Direction ?? "0",
+            seqNo: s.seqNo ?? s.StopSequence ?? 0,
+            latitude: s.latitude ?? s.Lat ?? s.lat ?? 0,
+            longitude: s.longitude ?? s.Lon ?? s.lng ?? s.lon ?? 0
+          }))
+        });
+
+        rs.textContent = "正在上傳台北市路線...";
+        await fbPut("busDataCache/tpeRoute", slimRoutes(tpeRouteRaw));
+
+        rs.textContent = "正在上傳台北市站牌...";
+        await fbPut("busDataCache/tpeStop", slimStops(tpeStopRaw));
+
+        rs.textContent = "正在上傳新北市路線...";
+        await fbPut("busDataCache/ntpRoute", slimRoutes(ntpRouteRaw));
+
+        rs.textContent = "正在上傳新北市站牌...";
+        await fbPut("busDataCache/ntpStop", slimStops(ntpStopRaw));
+
+        await fbPut("busDataCache/updatedAt", Date.now());
         rs.textContent = `同步完成！（${formatDisplayDateTime(getCurrentDateTimeLocalValue())}）`;
-      } catch (e) { rs.textContent = `同步失敗：${e.message}`; }
+      } catch (e) {
+        rs.textContent = `同步失敗：${e.message}`;
+      }
     });
   </script>
 </body>
