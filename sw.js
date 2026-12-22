@@ -1,4 +1,4 @@
-const CACHE_NAME = "bus-admin-v10";
+const CACHE_NAME = "bus-admin-v11";
 const STATIC_ASSETS = [
   "./admin.html",
   "./manifest_admin.json",
