@@ -443,16 +443,38 @@
       const m = toggleMaintBtn.dataset.mode;
       const shouldNotify = maintNotifyToggle.checked;
       if (m === "updateTime") {
-        await fbPut("maintenance", { enabled: true, extended: true, start: maintStartInput.value, end: maintEndInput.value, updatedAt: Date.now() });
-        if (shouldNotify) {
-          sendPushViaGas({ target: "users", title: "系統維護延長通知", body: "親愛的用戶您好，由於維護作業尚進行中，將延後系統恢復使用的時間，造成不便敬請見諒！" });
+        const oldEndMs = savedMaintEnd ? new Date(savedMaintEnd).getTime() : NaN;
+        const newEndMs = maintEndInput.value ? new Date(maintEndInput.value).getTime() : NaN;
+        const isEndExtended = !isNaN(newEndMs) && (isNaN(oldEndMs) || newEndMs > oldEndMs);
+
+        await fbPut("maintenance", {
+          enabled: true,
+          extended: isEndExtended,
+          changeType: isEndExtended ? "extended" : "updated",
+          start: maintStartInput.value,
+          end: maintEndInput.value,
+          updatedAt: Date.now()
+        });
+
+        if (isEndExtended && shouldNotify) {
+          sendPushViaGas({
+            target: "users",
+            title: "系統維護延長通知",
+            body: "親愛的用戶您好，由於維護作業尚進行中，將延後系統恢復使用的時間，造成不便敬請見諒！"
+          });
         }
-        savedMaintStart = maintStartInput.value; savedMaintEnd = maintEndInput.value; updateMaintButtonUI();
-        alert(shouldNotify ? "已同步更新維護時間並發送延長通知！" : "已更新維護時間（未發送通知）。");
+        savedMaintStart = maintStartInput.value;
+        savedMaintEnd = maintEndInput.value;
+        updateMaintButtonUI();
+        alert(
+          isEndExtended
+            ? (shouldNotify ? "偵測到預估結束時間延後，已更新並發送延後通知！" : "偵測到預估結束時間延後，已更新（未發送通知）。")
+            : "維護時間已更新（標示為「預估結束時間已更新」，不發送通知）。"
+        );
         return;
       }
       const next = m === "enable";
-      await fbPut("maintenance", { enabled: next, extended: false, start: maintStartInput.value, end: maintEndInput.value, updatedAt: Date.now() });
+      await fbPut("maintenance", { enabled: next, extended: false, changeType: "", start: maintStartInput.value, end: maintEndInput.value, updatedAt: Date.now() });
       if (shouldNotify) {
         if (next) {
           const endDisplay = formatDisplayDateTime(maintEndInput.value) || "另行公告";
