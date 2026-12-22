@@ -270,24 +270,11 @@
     async function fetchAndDecompressGz(url) { const r = await fetch(url); if (!r.ok) throw new Error(`HTTP ${r.status}`); return JSON.parse(await new Response(r.body.pipeThrough(new DecompressionStream("gzip"))).text()); }
 
     const loginCard = document.getElementById("adminLoginCard"), dashboard = document.getElementById("adminDashboard"), pwdInput = document.getElementById("adminPwdInput");
-    let editingNoticeId = null, adminNoticeItems = [], knownFeedbackIds = null, feedbackUserMap = new Map();
+    let editingNoticeId = null, adminNoticeItems = [], feedbackUserMap = new Map();
 
     function startFeedbackWatcher() {
-      fbGet("feedbacks").then((d) => { knownFeedbackIds = new Set(d ? Object.keys(d) : []); }).catch(() => {});
-      fbListen("feedbacks", (d) => {
-        if (!d) return;
-        const ids = Object.keys(d);
-        if (knownFeedbackIds) {
-          for (const id of ids) {
-            if (!knownFeedbackIds.has(id)) {
-              const item = d[id];
-              window.tahaAdminNotify?.send(`收到新的用戶回報（${item?.user || "匿名"}）`, item?.text || "用戶上傳了回報圖片");
-              loadAdminFeedbacks();
-              break;
-            }
-          }
-        }
-        knownFeedbackIds = new Set(ids);
+      fbListen("feedbacks", () => {
+        loadAdminFeedbacks();
       });
     }
 
