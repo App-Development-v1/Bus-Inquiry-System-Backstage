@@ -33,7 +33,7 @@
     textarea { resize: vertical; min-height: 110px; line-height: 1.5; }
     input:focus, textarea:focus { border-color: var(--primary); }
 
-    .switch-row { display: flex; align-items: center; justify-content: space-between; background: #0f172a; border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px; }
+    .switch-row { display: flex; align-items: center; justify-content: space-between; background: #0f172a; border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px; gap: 12px; }
     .switch { position: relative; display: inline-block; width: 50px; height: 28px; flex-shrink: 0; }
     .switch input { opacity: 0; width: 0; height: 0; }
     .slider { position: absolute; cursor: pointer; inset: 0; background-color: #475569; transition: 0.25s; border-radius: 999px; }
@@ -131,6 +131,16 @@
 
       <div id="panel-system" class="card admin-panel">
         <strong>暫時關閉網站（維護模式）</strong>
+        <div class="switch-row">
+          <div>
+            <div style="font-weight:700; font-size:0.9rem;">發送維護通知給使用者</div>
+            <div style="font-size:0.76rem; color:var(--muted);">關閉時可自由測試關閉/延長/開啟，不會推播打擾使用者</div>
+          </div>
+          <label class="switch">
+            <input id="maintNotifyToggle" type="checkbox" checked />
+            <span class="slider"></span>
+          </label>
+        </div>
         <div class="field"><label for="maintStartInput">開始時間</label><input id="maintStartInput" type="datetime-local" /></div>
         <div class="field"><label for="maintEndInput">結束時間</label><input id="maintEndInput" type="datetime-local" /></div>
         <div id="maintStatusText" style="font-size: 0.9rem; color: var(--muted);"></div>
@@ -225,6 +235,7 @@
     const FIREBASE_BASE = "https://bus-stop-search-default-rtdb.asia-southeast1.firebasedatabase.app";
     const GAS_PUSH_URL = "https://script.google.com/macros/s/AKfycbzMX5NWQJO3HCzszcorEm3DLiVL9JN53Km3M3rmMjMM7_XW8CeRKWhglxYRqRHq0ox6/exec";
     const ADMIN_SESSION_KEY = "tahaAdminLoggedIn";
+    const MAINT_NOTIFY_KEY = "tahaAdminMaintNotifyEnabled";
     const FRONTEND_URL = "https://app-development-v1.github.io/Bus-Inquiry-System/index.html";
     const DATA_URLS = {
       tpeRoute: "https://tcgbusfs.blob.core.windows.net/blobbus/GetRoute.gz",
@@ -276,6 +287,13 @@
     const loginCard = document.getElementById("adminLoginCard"), dashboard = document.getElementById("adminDashboard"), pwdInput = document.getElementById("adminPwdInput");
     let editingNoticeId = null, adminNoticeItems = [], feedbackUserMap = new Map();
 
+    // 維護通知滑桿狀態初始化
+    const maintNotifyToggle = document.getElementById("maintNotifyToggle");
+    maintNotifyToggle.checked = localStorage.getItem(MAINT_NOTIFY_KEY) !== "0";
+    maintNotifyToggle.addEventListener("change", () => {
+      localStorage.setItem(MAINT_NOTIFY_KEY, maintNotifyToggle.checked ? "1" : "0");
+    });
+
     function startFeedbackWatcher() {
       fbListen("feedbacks", () => { loadAdminFeedbacks(); });
     }
@@ -283,6 +301,9 @@
     function showDashboard() {
       loginCard.style.display = "none"; dashboard.style.display = "flex";
       loadAdminFeedbacks(); loadAdminNotices(); loadAdminMaintenance(); startFeedbackWatcher();
+      if (localStorage.getItem("tahaAdminPushEnabled") === "1") {
+        window.tahaAdminNotify?.registerToken();
+      }
     }
     function doLogin() {
       if (pwdInput.value === "0126") { sessionStorage.setItem(ADMIN_SESSION_KEY, "1"); localStorage.setItem(ADMIN_SESSION_KEY, "1"); showDashboard(); }
@@ -420,25 +441,34 @@
     maintEndInput.addEventListener("input", updateMaintButtonUI); maintEndInput.addEventListener("change", updateMaintButtonUI);
     toggleMaintBtn.addEventListener("click", async () => {
       const m = toggleMaintBtn.dataset.mode;
+      const shouldNotify = maintNotifyToggle.checked;
       if (m === "updateTime") {
         await fbPut("maintenance", { enabled: true, extended: true, start: maintStartInput.value, end: maintEndInput.value, updatedAt: Date.now() });
-        sendPushViaGas({ target: "users", title: "系統維護延長通知", body: "親愛的用戶您好，由於維護作業尚進行中，將延後系統恢復使用的時間，造成不便敬請見諒！" });
-        savedMaintStart = maintStartInput.value; savedMaintEnd = maintEndInput.value; updateMaintButtonUI(); alert("已同步更新使用者端的維護時間（標示為已延長）！"); return;
+        if (shouldNotify) {
+          sendPushViaGas({ target: "users", title: "系統維護延長通知", body: "親愛的用戶您好，由於維護作業尚進行中，將延後系統恢復使用的時間，造成不便敬請見諒！" });
+        }
+        savedMaintStart = maintStartInput.value; savedMaintEnd = maintEndInput.value; updateMaintButtonUI();
+        alert(shouldNotify ? "已同步更新維護時間並發送延長通知！" : "已更新維護時間（未發送通知）。");
+        return;
       }
       const next = m === "enable";
       await fbPut("maintenance", { enabled: next, extended: false, start: maintStartInput.value, end: maintEndInput.value, updatedAt: Date.now() });
-      if (next) {
-        const endDisplay = formatDisplayDateTime(maintEndInput.value) || "另行公告";
-        sendPushViaGas({
-          target: "users",
-          title: "系統維護通知",
-          body: `親愛的用戶您好，系統維護作業進行中，網站將暫時關閉，預計於${endDisplay}恢復使用，造成您的不便，敬請見諒！`
-        });
-      } else {
-        sendPushViaGas({ target: "users", title: "系統維護完成通知", body: "系統維護工作已完成，恢復正常使用，感謝您的耐心等待！" });
+      if (shouldNotify) {
+        if (next) {
+          const endDisplay = formatDisplayDateTime(maintEndInput.value) || "另行公告";
+          sendPushViaGas({
+            target: "users",
+            title: "系統維護通知",
+            body: `親愛的用戶您好，系統維護作業進行中，網站將暫時關閉，預計於${endDisplay}恢復使用，造成您的不便，敬請見諒！`
+          });
+        } else {
+          sendPushViaGas({ target: "users", title: "系統維護完成通知", body: "系統維護工作已完成，恢復正常使用，感謝您的耐心等待！" });
+        }
       }
       await loadAdminMaintenance();
-      alert(next ? "已開啟維護模式，使用者端目前無法使用。" : "已解除維護模式，網站已恢復正常！");
+      alert(next
+        ? (shouldNotify ? "已開啟維護模式並發送通知。" : "已開啟維護模式（未發送通知）。")
+        : (shouldNotify ? "已解除維護模式並發送恢復通知。" : "已解除維護模式（未發送通知）。"));
     });
 
     document.getElementById("syncRelayBtn").addEventListener("click", async () => {
