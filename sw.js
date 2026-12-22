@@ -1,4 +1,4 @@
-const CACHE_NAME = "bus-admin-v7";
+const CACHE_NAME = "bus-admin-v8";
 const STATIC_ASSETS = [
   "./admin.html",
   "./manifest_admin.json",
@@ -47,11 +47,14 @@ self.addEventListener("fetch", (event) => {
 self.addEventListener("push", (event) => {
   let title = "他哈等公車 — 管理後台";
   let body = "收到一則新的用戶回報";
+  let target = "";
   if (event.data) {
     try {
       const data = event.data.json();
-      title = data?.notification?.title || data?.title || title;
-      body = data?.notification?.body || data?.body || body;
+      target = data?.data?.target || data?.target || "";
+      if (target && target !== "admins") return; // 只接收後台專用通知
+      title = data?.notification?.title || data?.data?.title || data?.title || title;
+      body = data?.notification?.body || data?.data?.body || data?.body || body;
     } catch {
       body = event.data.text();
     }
