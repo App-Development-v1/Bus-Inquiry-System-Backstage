@@ -1,13 +1,13 @@
-const CACHE_NAME = "bus-admin-v12";
+const CACHE_NAME = "bus-admin-v14";
 const STATIC_ASSETS = [
-  "./admin.html",
+  "./index.html",
   "./manifest_admin.json",
   "./icon_bus_admin.png"
 ];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(STATIC_ASSETS))
+    caches.open(CACHE_NAME).then((cache) => cache.addAll(STATIC_ASSETS)).catch(() => {})
   );
   self.skipWaiting();
 });
@@ -47,19 +47,21 @@ self.addEventListener("fetch", (event) => {
 self.addEventListener("push", (event) => {
   let title = "他哈等公車 — 管理後台";
   let body = "收到一則新的用戶回報";
-  let target = "無";
+  let target = "";
   if (event.data) {
     try {
       const data = event.data.json();
-      target = data?.data?.target || data?.target || "無";
+      target = data?.data?.target || data?.target || "";
       title = data?.notification?.title || data?.data?.title || data?.title || title;
       body = data?.notification?.body || data?.data?.body || data?.body || body;
     } catch {
       body = event.data.text();
     }
   }
+  if (target && target !== "admins") return;
+
   event.waitUntil(
-    self.registration.showNotification(`${title} [target:${target}]`, {
+    self.registration.showNotification(title, {
       body,
       icon: "./icon_bus_admin.png",
       badge: "./icon_bus_admin.png"
@@ -72,7 +74,7 @@ self.addEventListener("notificationclick", (event) => {
   event.waitUntil(
     clients.matchAll({ type: "window", includeUncontrolled: true }).then((list) => {
       if (list.length > 0) return list[0].focus();
-      return clients.openWindow("./admin.html");
+      return clients.openWindow("./index.html");
     })
   );
 });
