@@ -1,4 +1,4 @@
-const CACHE_NAME = "bus-admin-v11";
+const CACHE_NAME = "bus-admin-v12";
 const STATIC_ASSETS = [
   "./admin.html",
   "./manifest_admin.json",
@@ -47,12 +47,11 @@ self.addEventListener("fetch", (event) => {
 self.addEventListener("push", (event) => {
   let title = "他哈等公車 — 管理後台";
   let body = "收到一則新的用戶回報";
-  let target = "";
+  let target = "無";
   if (event.data) {
     try {
       const data = event.data.json();
-      target = data?.data?.target || data?.target || "";
-      if (target && target !== "admins") return; // 只接收後台專用通知
+      target = data?.data?.target || data?.target || "無";
       title = data?.notification?.title || data?.data?.title || data?.title || title;
       body = data?.notification?.body || data?.data?.body || data?.body || body;
     } catch {
@@ -60,7 +59,7 @@ self.addEventListener("push", (event) => {
     }
   }
   event.waitUntil(
-    self.registration.showNotification(title, {
+    self.registration.showNotification(`${title} [target:${target}]`, {
       body,
       icon: "./icon_bus_admin.png",
       badge: "./icon_bus_admin.png"
