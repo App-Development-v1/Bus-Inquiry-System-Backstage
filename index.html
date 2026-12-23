@@ -207,10 +207,10 @@
       }
     }
 
-    async function registerAdminToken() {
+    async function registerAdminToken(showAlert = false) {
       try {
         if (!fbApp || !(await isSupported())) {
-          alert("此裝置或瀏覽器不支援 Firebase Messaging。");
+          if (showAlert) alert("此裝置或瀏覽器不支援 Firebase Messaging。");
           return;
         }
         const messaging = getMessaging(fbApp);
@@ -222,12 +222,12 @@
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ token, updatedAt: Date.now() })
           });
-          alert("後台 Token 註冊成功！");
+          if (showAlert) alert("後台 Token 註冊成功！");
         } else {
-          alert("取得 Token 為空，請確認通知權限已允許。");
+          if (showAlert) alert("取得 Token 為空，請確認通知權限已允許。");
         }
       } catch (err) {
-        alert("註冊 Token 失敗：" + err.message);
+        if (showAlert) alert("註冊 Token 失敗：" + err.message);
       }
     }
 
@@ -237,7 +237,7 @@
     function syncUI() { const on = localStorage.getItem(ADMIN_PUSH_ENABLED_KEY) === "1"; toggle.checked = on; testBtn.style.display = on ? "block" : "none"; }
     syncUI();
     if (localStorage.getItem(ADMIN_PUSH_ENABLED_KEY) === "1" && "Notification" in window && Notification.permission === "granted") {
-      registerAdminToken();
+      registerAdminToken(false);
     }
 
     toggle.addEventListener("change", async () => {
@@ -248,12 +248,16 @@
             toggle.checked = false; localStorage.setItem(ADMIN_PUSH_ENABLED_KEY, "0"); syncUI(); return;
           }
         }
-        localStorage.setItem(ADMIN_PUSH_ENABLED_KEY, "1"); syncUI(); registerAdminToken();
+        localStorage.setItem(ADMIN_PUSH_ENABLED_KEY, "1"); syncUI(); registerAdminToken(true);
       } else {
         localStorage.setItem(ADMIN_PUSH_ENABLED_KEY, "0"); syncUI();
       }
     });
-    testBtn.addEventListener("click", () => showAdminNotification("他哈等公車 — 管理後台", "通知推播測試成功！"));
+
+    testBtn.addEventListener("click", () => {
+      alert("已點擊測試按鈕！權限狀態：" + (("Notification" in window) ? Notification.permission : "不支援"));
+      showAdminNotification("他哈等公車 — 管理後台", "通知推播測試成功！");
+    });
   </script>
 
   <script>
@@ -312,7 +316,6 @@
     const loginCard = document.getElementById("adminLoginCard"), dashboard = document.getElementById("adminDashboard"), pwdInput = document.getElementById("adminPwdInput");
     let editingNoticeId = null, adminNoticeItems = [], feedbackUserMap = new Map();
 
-    // 維護通知滑桿狀態初始化
     const maintNotifyToggle = document.getElementById("maintNotifyToggle");
     maintNotifyToggle.checked = localStorage.getItem(MAINT_NOTIFY_KEY) !== "0";
     maintNotifyToggle.addEventListener("change", () => {
@@ -327,7 +330,7 @@
       loginCard.style.display = "none"; dashboard.style.display = "flex";
       loadAdminFeedbacks(); loadAdminNotices(); loadAdminMaintenance(); startFeedbackWatcher();
       if (localStorage.getItem("tahaAdminPushEnabled") === "1") {
-        window.tahaAdminNotify?.registerToken();
+        window.tahaAdminNotify?.registerToken(false);
       }
     }
     function doLogin() {
