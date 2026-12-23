@@ -180,30 +180,55 @@
     let fbApp = null; try { fbApp = initializeApp(firebaseConfig); } catch {}
 
     async function showAdminNotification(title, body) {
-      if (localStorage.getItem(ADMIN_PUSH_ENABLED_KEY) !== "1") return;
-      if (!("Notification" in window)) { alert("此瀏覽器或裝置不支援網頁通知功能。"); return; }
-      if (Notification.permission !== "granted") { alert("尚未取得通知權限，請先到瀏覽器或手機設定中允許「他哈等公車 — 管理後台」的通知。"); return; }
-      try {
-        const reg = await navigator.serviceWorker.ready;
-        if (reg && reg.showNotification) {
-          await reg.showNotification(title, { body, icon: "./icon_bus_admin.png", badge: "./icon_bus_admin.png" });
+      if (localStorage.getItem(ADMIN_PUSH_ENABLED_KEY) !== "1") {
+        alert("請先打開上方的「開啟通知」滑桿。");
+        return;
+      }
+      if (!("Notification" in window)) {
+        alert("此環境不支援 Notification（請確認是從主畫面圖示打開，而非 Safari 分頁）。");
+        return;
+      }
+      if (Notification.permission !== "granted") {
+        const perm = await Notification.requestPermission();
+        if (perm !== "granted") {
+          alert("系統通知權限狀態為：" + perm + "，請到設定中開啟。");
           return;
         }
-      } catch (err) { console.warn("SW showNotification failed:", err); }
-      try { new Notification(title, { body, icon: "./icon_bus_admin.png" }); } catch (err) { alert("通知傳送失敗：" + err.message); }
+      }
+      try {
+        const reg = await navigator.serviceWorker.ready;
+        await reg.showNotification(title, {
+          body,
+          icon: "./icon_bus_admin.png",
+          badge: "./icon_bus_admin.png"
+        });
+      } catch (err) {
+        alert("showNotification 失敗：" + err.message);
+      }
     }
 
     async function registerAdminToken() {
       try {
-        if (!fbApp || !(await isSupported())) return;
-        const messaging = getMessaging(fbApp), reg = await navigator.serviceWorker.ready;
+        if (!fbApp || !(await isSupported())) {
+          alert("此裝置或瀏覽器不支援 Firebase Messaging。");
+          return;
+        }
+        const messaging = getMessaging(fbApp);
+        const reg = await navigator.serviceWorker.ready;
         const token = await getToken(messaging, { vapidKey: VAPID_KEY, serviceWorkerRegistration: reg });
         if (token) {
           await fetch(`${firebaseConfig.databaseURL}/pushTokens/admins/${adminDevId}.json`, {
-            method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ token, updatedAt: Date.now() })
+            method: "PUT",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ token, updatedAt: Date.now() })
           });
+          alert("後台 Token 註冊成功！");
+        } else {
+          alert("取得 Token 為空，請確認通知權限已允許。");
         }
-      } catch {}
+      } catch (err) {
+        alert("註冊 Token 失敗：" + err.message);
+      }
     }
 
     window.tahaAdminNotify = { send: showAdminNotification, registerToken: registerAdminToken };
