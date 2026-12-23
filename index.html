@@ -183,15 +183,15 @@
       if (!("serviceWorker" in navigator)) {
         throw new Error("此瀏覽器不支援 Service Worker");
       }
-      const existing = await navigator.serviceWorker.getRegistration("./sw_admin.js");
+      const existing = await navigator.serviceWorker.getRegistration("./sw.js");
       if (existing && existing.active) return existing;
 
-      const reg = await navigator.serviceWorker.register("./sw_admin.js");
+      const reg = await navigator.serviceWorker.register("./sw.js");
       if (reg.active) return reg;
 
       const readyWithTimeout = Promise.race([
         navigator.serviceWorker.ready,
-        new Promise((_, reject) => setTimeout(() => reject(new Error("Service Worker 啟動逾時（請確認 sw_admin.js 是否與 admin.html 在同一資料夾）")), 5000))
+        new Promise((_, reject) => setTimeout(() => reject(new Error("Service Worker 啟動逾時（請確認 sw.js 是否與 admin.html 在同一資料夾）")), 5000))
       ]);
       return await readyWithTimeout;
     }
@@ -311,7 +311,7 @@
     document.addEventListener("gesturestart", (e) => e.preventDefault());
     document.addEventListener("gesturechange", (e) => e.preventDefault());
     document.addEventListener("gestureend", (e) => e.preventDefault());
-    if ("serviceWorker" in navigator) window.addEventListener("load", () => navigator.serviceWorker.register("./sw_admin.js").catch(() => {}));
+    if ("serviceWorker" in navigator) window.addEventListener("load", () => navigator.serviceWorker.register("./sw.js").catch(() => {}));
 
     async function fbGet(p) { const r = await fetch(`${FIREBASE_BASE}/${p}.json`); if (!r.ok) throw new Error(`GET ${r.status}`); return r.json(); }
     async function fbPost(p, d) { const r = await fetch(`${FIREBASE_BASE}/${p}.json`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(d) }); if (!r.ok) throw new Error(`POST ${r.status}`); return r.json(); }
