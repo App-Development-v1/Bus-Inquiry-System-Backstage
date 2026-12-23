@@ -111,6 +111,16 @@
 
       <div id="panel-notices" class="card admin-panel">
         <strong id="noticeFormTitle">新增通知</strong>
+        <div class="switch-row">
+          <div>
+            <div style="font-weight:700; font-size:0.9rem;">發送推播通知給使用者</div>
+            <div style="font-size:0.76rem; color:var(--muted);">關閉時發布公告只會寫入通知列表，不會推播打擾使用者</div>
+          </div>
+          <label class="switch">
+            <input id="noticeNotifyToggle" type="checkbox" checked />
+            <span class="slider"></span>
+          </label>
+        </div>
         <div class="field">
           <label for="noticeTimeInput">顯示時間（可留空，預設使用當下時間到分鐘）</label>
           <input id="noticeTimeInput" type="datetime-local" />
@@ -191,7 +201,7 @@
 
       const readyWithTimeout = Promise.race([
         navigator.serviceWorker.ready,
-        new Promise((_, reject) => setTimeout(() => reject(new Error("Service Worker 啟動逾時（請確認 sw.js 是否與 admin.html 在同一資料夾）")), 5000))
+        new Promise((_, reject) => setTimeout(() => reject(new Error("Service Worker 啟動逾時（請確認 sw.js 是否與 index.html 在同一資料夾）")), 5000))
       ]);
       return await readyWithTimeout;
     }
@@ -280,6 +290,7 @@
     const FIREBASE_BASE = "https://bus-stop-search-default-rtdb.asia-southeast1.firebasedatabase.app";
     const GAS_PUSH_URL = "https://script.google.com/macros/s/AKfycbzMX5NWQJO3HCzszcorEm3DLiVL9JN53Km3M3rmMjMM7_XW8CeRKWhglxYRqRHq0ox6/exec";
     const ADMIN_SESSION_KEY = "tahaAdminLoggedIn";
+    const NOTICE_NOTIFY_KEY = "tahaAdminNoticeNotifyEnabled";
     const MAINT_NOTIFY_KEY = "tahaAdminMaintNotifyEnabled";
     const FRONTEND_URL = "https://app-development-v1.github.io/Bus-Inquiry-System/index.html";
     const DATA_URLS = {
@@ -331,6 +342,12 @@
 
     const loginCard = document.getElementById("adminLoginCard"), dashboard = document.getElementById("adminDashboard"), pwdInput = document.getElementById("adminPwdInput");
     let editingNoticeId = null, adminNoticeItems = [], feedbackUserMap = new Map();
+
+    const noticeNotifyToggle = document.getElementById("noticeNotifyToggle");
+    noticeNotifyToggle.checked = localStorage.getItem(NOTICE_NOTIFY_KEY) !== "0";
+    noticeNotifyToggle.addEventListener("change", () => {
+      localStorage.setItem(NOTICE_NOTIFY_KEY, noticeNotifyToggle.checked ? "1" : "0");
+    });
 
     const maintNotifyToggle = document.getElementById("maintNotifyToggle");
     maintNotifyToggle.checked = localStorage.getItem(MAINT_NOTIFY_KEY) !== "0";
@@ -459,7 +476,9 @@
         editingNoticeId = null; noticeFormTitle.textContent = "新增通知"; saveNoticeBtn.textContent = "送出通知"; cancelEditBtn.style.display = "none";
       } else {
         await fbPost("notices", pl);
-        sendPushViaGas({ target: "users", title: "他哈等公車 — 新公告", body: c });
+        if (noticeNotifyToggle.checked) {
+          sendPushViaGas({ target: "users", title: "他哈等公車 — 新公告", body: c });
+        }
       }
       noticeTimeInput.value = ""; noticeContentInput.value = ""; loadAdminNotices();
     });
