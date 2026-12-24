@@ -122,6 +122,10 @@
           </label>
         </div>
         <div class="field">
+          <label for="noticeTargetUserInput">指定使用者名稱（選填，留空則廣發給全部人）</label>
+          <input id="noticeTargetUserInput" type="text" placeholder="輸入使用者登入時的名稱（可用單一帳號測試）" autocomplete="off" />
+        </div>
+        <div class="field">
           <label for="noticeTimeInput">顯示時間（可留空，預設使用當下時間到分鐘）</label>
           <input id="noticeTimeInput" type="datetime-local" />
         </div>
@@ -453,6 +457,7 @@
       const id = e.target.dataset.delFb; if (id && confirm("確定刪除此筆回報？")) { await fbDelete(`feedbacks/${id}`); loadAdminFeedbacks(); }
     });
 
+    const noticeTargetUserInput = document.getElementById("noticeTargetUserInput");
     const noticeTimeInput = document.getElementById("noticeTimeInput"), noticeContentInput = document.getElementById("noticeContentInput");
     const saveNoticeBtn = document.getElementById("saveNoticeBtn"), cancelEditBtn = document.getElementById("cancelEditNoticeBtn");
     const noticeFormTitle = document.getElementById("noticeFormTitle"), toggleAdminNoticeListBtn = document.getElementById("toggleAdminNoticeListBtn");
@@ -469,6 +474,7 @@
     async function persistNoticeOrder() { const u = {}; adminNoticeItems.forEach((item, i) => { u[`${item.id}/sortOrder`] = i; }); await fbPatch("notices", u); }
     saveNoticeBtn.addEventListener("click", async () => {
       const c = noticeContentInput.value.trim(); if (!c) { alert("請輸入通知內容"); return; }
+      const targetUser = noticeTargetUserInput.value.trim();
       const tr = noticeTimeInput.value || getCurrentDateTimeLocalValue();
       const pl = { content: c, timeRaw: tr, time: formatDisplayDateTime(tr), createdAt: Date.now() };
       if (editingNoticeId) {
@@ -477,12 +483,16 @@
       } else {
         await fbPost("notices", pl);
         if (noticeNotifyToggle.checked) {
-          sendPushViaGas({ target: "users", title: "他哈等公車 — 新公告", body: c });
+          if (targetUser) {
+            sendPushViaGas({ target: "user", user: targetUser, title: "他哈等公車 — 新公告", body: c });
+          } else {
+            sendPushViaGas({ target: "users", title: "他哈等公車 — 新公告", body: c });
+          }
         }
       }
-      noticeTimeInput.value = ""; noticeContentInput.value = ""; loadAdminNotices();
+      noticeTargetUserInput.value = ""; noticeTimeInput.value = ""; noticeContentInput.value = ""; loadAdminNotices();
     });
-    cancelEditBtn.addEventListener("click", () => { editingNoticeId = null; noticeTimeInput.value = ""; noticeContentInput.value = ""; noticeFormTitle.textContent = "新增通知"; saveNoticeBtn.textContent = "送出通知"; cancelEditBtn.style.display = "none"; });
+    cancelEditBtn.addEventListener("click", () => { editingNoticeId = null; noticeTargetUserInput.value = ""; noticeTimeInput.value = ""; noticeContentInput.value = ""; noticeFormTitle.textContent = "新增通知"; saveNoticeBtn.textContent = "送出通知"; cancelEditBtn.style.display = "none"; });
     adminNoticeList.addEventListener("click", async (e) => {
       if (e.target.dataset.moveUp !== undefined) { const i = Number(e.target.dataset.moveUp); if (i > 0) { [adminNoticeItems[i - 1], adminNoticeItems[i]] = [adminNoticeItems[i], adminNoticeItems[i - 1]]; await persistNoticeOrder(); loadAdminNotices(); } return; }
       if (e.target.dataset.moveDown !== undefined) { const i = Number(e.target.dataset.moveDown); if (i < adminNoticeItems.length - 1) { [adminNoticeItems[i], adminNoticeItems[i + 1]] = [adminNoticeItems[i + 1], adminNoticeItems[i]]; await persistNoticeOrder(); loadAdminNotices(); } return; }
