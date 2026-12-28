@@ -58,6 +58,9 @@
     .list-item { background: #0f172a; border: 1px solid var(--border); border-radius: 12px; padding: 12px; display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
     .list-item-main { flex: 1; min-width: 0; font-size: 0.92rem; line-height: 1.5; word-break: break-word; }
     .list-meta { font-size: 0.78rem; color: var(--muted); margin-top: 4px; }
+    .target-badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 0.74rem; font-weight: 700; margin-top: 6px; }
+    .target-badge.broadcast { background: rgba(16, 185, 129, 0.16); color: #6ee7b7; border: 1px solid rgba(16, 185, 129, 0.4); }
+    .target-badge.direct { background: rgba(59, 130, 246, 0.18); color: #93c5fd; border: 1px solid rgba(59, 130, 246, 0.45); }
     .reply-box { margin-top: 8px; padding: 9px 11px; background: rgba(59, 130, 246, 0.14); border-left: 3px solid var(--primary); border-radius: 8px; font-size: 0.88rem; line-height: 1.5; }
     .reply-box.user-reply { background: rgba(16, 185, 129, 0.12); border-left-color: var(--success); }
     .preview-img { max-width: 100%; max-height: 200px; border-radius: 10px; margin-top: 8px; border: 1px solid var(--border); }
@@ -122,8 +125,8 @@
           </label>
         </div>
         <div class="field">
-          <label for="noticeTargetUserInput">指定使用者名稱（選填，留空則廣發給全部人）</label>
-          <input id="noticeTargetUserInput" type="text" placeholder="輸入使用者登入時的名稱（可用單一帳號測試）" autocomplete="off" />
+          <label for="noticeTargetUserInput">指定使用者名稱（選填，可輸入多個，用逗號分隔；留空則廣發）</label>
+          <input id="noticeTargetUserInput" type="text" placeholder="例如：小明, 小華, Jay（只有這些人看得到且會收到通知）" autocomplete="off" />
         </div>
         <div class="field">
           <label for="noticeTimeInput">顯示時間（可留空，預設使用當下時間到分鐘）</label>
@@ -313,6 +316,12 @@
       }).catch(() => {});
     }
 
+    function parseTargetUsers(raw) {
+      if (!raw) return [];
+      const arr = String(raw).split(/[,，、\s]+/).map((s) => s.trim()).filter(Boolean);
+      return [...new Set(arr)];
+    }
+
     (function setCircleFavicon() {
       const img = new Image(); img.crossOrigin = "anonymous";
       img.onload = () => {
@@ -468,23 +477,37 @@
       try {
         adminNoticeItems = sortNoticesList(await fbGet("notices"));
         if (!adminNoticeItems.length) { adminNoticeList.innerHTML = `<div style="color:var(--muted);">尚無已發布通知</div>`; return; }
-        adminNoticeList.innerHTML = adminNoticeItems.map((n, idx) => `<div class="list-item"><div class="list-item-main">${buildExpandableNoticeHtml(n.content, `admin-${idx}`)}<div class="list-meta">${escapeHtml(formatDisplayDateTime(n.timeRaw || n.time) || n.time || "")}</div></div><div style="display:flex;flex-direction:column;gap:6px;"><div style="display:flex;gap:4px;"><button class="btn-small" data-move-up="${idx}" ${idx === 0 ? "disabled style='opacity:0.4;'" : ""} type="button">↑</button><button class="btn-small" data-move-down="${idx}" ${idx === adminNoticeItems.length - 1 ? "disabled style='opacity:0.4;'" : ""} type="button">↓</button></div><button class="btn-small" data-edit-notice="${n.id}" data-edit-time="${escapeHtml(n.timeRaw || "")}" data-edit-content="${escapeHtml(n.content || "")}" type="button">修改</button><button class="btn-danger-outline" data-del-notice="${n.id}" type="button">刪除</button></div></div>`).join("");
+        adminNoticeList.innerHTML = adminNoticeItems.map((n, idx) => {
+          const users = Array.isArray(n.targetUsers) ? n.targetUsers : (n.targetUser ? parseTargetUsers(n.targetUser) : []);
+          const targetBadge = users.length
+            ? `<div class="target-badge direct">👤 發給：${escapeHtml(users.join("、"))}</div>`
+            : `<div class="target-badge broadcast">📢 廣發</div>`;
+          return `<div class="list-item"><div class="list-item-main">${buildExpandableNoticeHtml(n.content, `admin-${idx}`)}${targetBadge}<div class="list-meta">${escapeHtml(formatDisplayDateTime(n.timeRaw || n.time) || n.time || "")}</div></div><div style="display:flex;flex-direction:column;gap:6px;"><div style="display:flex;gap:4px;"><button class="btn-small" data-move-up="${idx}" ${idx === 0 ? "disabled style='opacity:0.4;'" : ""} type="button">↑</button><button class="btn-small" data-move-down="${idx}" ${idx === adminNoticeItems.length - 1 ? "disabled style='opacity:0.4;'" : ""} type="button">↓</button></div><button class="btn-small" data-edit-notice="${n.id}" data-edit-time="${escapeHtml(n.timeRaw || "")}" data-edit-content="${escapeHtml(n.content || "")}" data-edit-targets="${escapeHtml(users.join(", "))}" type="button">修改</button><button class="btn-danger-outline" data-del-notice="${n.id}" type="button">刪除</button></div></div>`;
+        }).join("");
       } catch { adminNoticeList.innerHTML = `<div style="color:#f87171;">載入失敗</div>`; }
     }
     async function persistNoticeOrder() { const u = {}; adminNoticeItems.forEach((item, i) => { u[`${item.id}/sortOrder`] = i; }); await fbPatch("notices", u); }
     saveNoticeBtn.addEventListener("click", async () => {
       const c = noticeContentInput.value.trim(); if (!c) { alert("請輸入通知內容"); return; }
-      const targetUser = noticeTargetUserInput.value.trim();
+      const targetUsers = parseTargetUsers(noticeTargetUserInput.value);
       const tr = noticeTimeInput.value || getCurrentDateTimeLocalValue();
-      const pl = { content: c, timeRaw: tr, time: formatDisplayDateTime(tr), createdAt: Date.now() };
+      const pl = {
+        content: c,
+        targetUsers: targetUsers,
+        timeRaw: tr,
+        time: formatDisplayDateTime(tr),
+        createdAt: Date.now()
+      };
       if (editingNoticeId) {
         await fbPut(`notices/${editingNoticeId}`, pl);
         editingNoticeId = null; noticeFormTitle.textContent = "新增通知"; saveNoticeBtn.textContent = "送出通知"; cancelEditBtn.style.display = "none";
       } else {
         await fbPost("notices", pl);
         if (noticeNotifyToggle.checked) {
-          if (targetUser) {
-            sendPushViaGas({ target: "user", user: targetUser, title: "他哈等公車 — 新公告", body: c });
+          if (targetUsers.length > 0) {
+            targetUsers.forEach((u) => {
+              sendPushViaGas({ target: "user", user: u, title: "他哈等公車 — 新公告", body: c });
+            });
           } else {
             sendPushViaGas({ target: "users", title: "他哈等公車 — 新公告", body: c });
           }
@@ -496,7 +519,13 @@
     adminNoticeList.addEventListener("click", async (e) => {
       if (e.target.dataset.moveUp !== undefined) { const i = Number(e.target.dataset.moveUp); if (i > 0) { [adminNoticeItems[i - 1], adminNoticeItems[i]] = [adminNoticeItems[i], adminNoticeItems[i - 1]]; await persistNoticeOrder(); loadAdminNotices(); } return; }
       if (e.target.dataset.moveDown !== undefined) { const i = Number(e.target.dataset.moveDown); if (i < adminNoticeItems.length - 1) { [adminNoticeItems[i], adminNoticeItems[i + 1]] = [adminNoticeItems[i + 1], adminNoticeItems[i]]; await persistNoticeOrder(); loadAdminNotices(); } return; }
-      if (e.target.dataset.editNotice) { editingNoticeId = e.target.dataset.editNotice; noticeTimeInput.value = e.target.dataset.editTime || ""; noticeContentInput.value = e.target.dataset.editContent || ""; noticeFormTitle.textContent = "修改通知"; saveNoticeBtn.textContent = "儲存修改"; cancelEditBtn.style.display = "block"; return; }
+      if (e.target.dataset.editNotice) {
+        editingNoticeId = e.target.dataset.editNotice;
+        noticeTargetUserInput.value = e.target.dataset.editTargets || "";
+        noticeTimeInput.value = e.target.dataset.editTime || "";
+        noticeContentInput.value = e.target.dataset.editContent || "";
+        noticeFormTitle.textContent = "修改通知"; saveNoticeBtn.textContent = "儲存修改"; cancelEditBtn.style.display = "block"; return;
+      }
       const d = e.target.dataset.delNotice; if (d && confirm("確定要刪除此通知？")) { await fbDelete(`notices/${d}`); loadAdminNotices(); }
     });
 
