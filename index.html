@@ -58,9 +58,10 @@
     .list-item { background: #0f172a; border: 1px solid var(--border); border-radius: 12px; padding: 12px; display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
     .list-item-main { flex: 1; min-width: 0; font-size: 0.92rem; line-height: 1.5; word-break: break-word; }
     .list-meta { font-size: 0.78rem; color: var(--muted); margin-top: 4px; }
-    .target-badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 0.74rem; font-weight: 700; margin-top: 6px; }
+    .target-badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 0.74rem; font-weight: 700; margin-top: 6px; margin-right: 4px; }
     .target-badge.broadcast { background: rgba(16, 185, 129, 0.16); color: #6ee7b7; border: 1px solid rgba(16, 185, 129, 0.4); }
     .target-badge.direct { background: rgba(59, 130, 246, 0.18); color: #93c5fd; border: 1px solid rgba(59, 130, 246, 0.45); }
+    .target-badge.scheduled { background: rgba(245, 158, 11, 0.18); color: #fde68a; border: 1px solid rgba(245, 158, 11, 0.45); }
     .reply-box { margin-top: 8px; padding: 9px 11px; background: rgba(59, 130, 246, 0.14); border-left: 3px solid var(--primary); border-radius: 8px; font-size: 0.88rem; line-height: 1.5; }
     .reply-box.user-reply { background: rgba(16, 185, 129, 0.12); border-left-color: var(--success); }
     .preview-img { max-width: 100%; max-height: 200px; border-radius: 10px; margin-top: 8px; border: 1px solid var(--border); }
@@ -130,7 +131,11 @@
           <input id="noticeTargetUserInput" type="text" placeholder="例如：小明, 小華, Jay（只有這些人看得到且會收到通知）" autocomplete="off" />
         </div>
         <div class="field">
-          <label for="noticeTimeInput">顯示時間（可留空，預設使用當下時間到分鐘）</label>
+          <label for="noticeScheduleInput">預定發送時間（選填，留空則立即發送；發送前都可以再修改）</label>
+          <input id="noticeScheduleInput" type="datetime-local" />
+        </div>
+        <div class="field">
+          <label for="noticeTimeInput">顯示時間（可留空，預設使用發送時間到分鐘）</label>
           <input id="noticeTimeInput" type="datetime-local" />
         </div>
         <div class="field">
@@ -139,6 +144,14 @@
         </div>
         <button id="saveNoticeBtn" class="btn-primary" type="button">送出通知</button>
         <button id="cancelEditNoticeBtn" class="btn-secondary" type="button" style="display:none;">取消編輯</button>
+
+        <hr style="border-color: var(--border); margin: 4px 0;" />
+        <button id="toggleScheduledNoticeListBtn" class="collapse-toggle-btn" type="button">
+          <span>⏰ 已預定（尚未發送）的通知</span>
+          <span id="toggleScheduledNoticeArrow">▾</span>
+        </button>
+        <div id="scheduledNoticeList" style="display: none; flex-direction: column; gap: 10px;"></div>
+
         <hr style="border-color: var(--border); margin: 4px 0;" />
         <button id="toggleAdminNoticeListBtn" class="collapse-toggle-btn" type="button">
           <span>已發布的通知（可上下調整順序）</span>
@@ -379,7 +392,7 @@
     async function fetchAndDecompressGz(url) { const r = await fetch(url); if (!r.ok) throw new Error(`HTTP ${r.status}`); return JSON.parse(await new Response(r.body.pipeThrough(new DecompressionStream("gzip"))).text()); }
 
     const loginCard = document.getElementById("adminLoginCard"), dashboard = document.getElementById("adminDashboard"), pwdInput = document.getElementById("adminPwdInput");
-    let editingNoticeId = null, adminNoticeItems = [], feedbackUserMap = new Map();
+    let editingNoticeId = null, editingScheduledId = null, adminNoticeItems = [], scheduledNoticeItems = [], feedbackUserMap = new Map();
 
     const noticeNotifyToggle = document.getElementById("noticeNotifyToggle");
     noticeNotifyToggle.checked = localStorage.getItem(NOTICE_NOTIFY_KEY) !== "0";
@@ -393,13 +406,15 @@
       localStorage.setItem(MAINT_NOTIFY_KEY, maintNotifyToggle.checked ? "1" : "0");
     });
 
-    function startFeedbackWatcher() {
+    function startWatchers() {
       fbListen("feedbacks", () => { loadAdminFeedbacks(); });
+      fbListen("scheduledNotices", () => { loadScheduledNotices(); });
+      fbListen("notices", () => { loadAdminNotices(); });
     }
 
     function showDashboard() {
       loginCard.style.display = "none"; dashboard.style.display = "flex";
-      loadAdminFeedbacks(); loadAdminNotices(); loadAdminFestival(); loadAdminMaintenance(); startFeedbackWatcher();
+      loadAdminFeedbacks(); loadScheduledNotices(); loadAdminNotices(); loadAdminFestival(); loadAdminMaintenance(); startWatchers();
       if (localStorage.getItem("tahaAdminPushEnabled") === "1") {
         window.tahaAdminNotify?.registerToken(false);
       }
@@ -492,11 +507,58 @@
     });
 
     const noticeTargetUserInput = document.getElementById("noticeTargetUserInput");
+    const noticeScheduleInput = document.getElementById("noticeScheduleInput");
     const noticeTimeInput = document.getElementById("noticeTimeInput"), noticeContentInput = document.getElementById("noticeContentInput");
     const saveNoticeBtn = document.getElementById("saveNoticeBtn"), cancelEditBtn = document.getElementById("cancelEditNoticeBtn");
-    const noticeFormTitle = document.getElementById("noticeFormTitle"), toggleAdminNoticeListBtn = document.getElementById("toggleAdminNoticeListBtn");
-    const toggleAdminNoticeArrow = document.getElementById("toggleAdminNoticeArrow"), adminNoticeList = document.getElementById("adminNoticeList");
-    toggleAdminNoticeListBtn.addEventListener("click", () => { const open = adminNoticeList.style.display === "flex"; adminNoticeList.style.display = open ? "none" : "flex"; toggleAdminNoticeArrow.textContent = open ? "▾" : "▴"; });
+    const noticeFormTitle = document.getElementById("noticeFormTitle");
+    const toggleScheduledNoticeListBtn = document.getElementById("toggleScheduledNoticeListBtn"), toggleScheduledNoticeArrow = document.getElementById("toggleScheduledNoticeArrow"), scheduledNoticeList = document.getElementById("scheduledNoticeList");
+    const toggleAdminNoticeListBtn = document.getElementById("toggleAdminNoticeListBtn"), toggleAdminNoticeArrow = document.getElementById("toggleAdminNoticeArrow"), adminNoticeList = document.getElementById("adminNoticeList");
+
+    toggleScheduledNoticeListBtn.addEventListener("click", () => {
+      const open = scheduledNoticeList.style.display === "flex";
+      scheduledNoticeList.style.display = open ? "none" : "flex";
+      toggleScheduledNoticeArrow.textContent = open ? "▾" : "▴";
+    });
+    toggleAdminNoticeListBtn.addEventListener("click", () => {
+      const open = adminNoticeList.style.display === "flex";
+      adminNoticeList.style.display = open ? "none" : "flex";
+      toggleAdminNoticeArrow.textContent = open ? "▾" : "▴";
+    });
+
+    function resetNoticeForm() {
+      editingNoticeId = null;
+      editingScheduledId = null;
+      noticeTargetUserInput.value = "";
+      noticeScheduleInput.value = "";
+      noticeTimeInput.value = "";
+      noticeContentInput.value = "";
+      noticeFormTitle.textContent = "新增通知";
+      saveNoticeBtn.textContent = "送出通知";
+      cancelEditBtn.style.display = "none";
+    }
+
+    async function loadScheduledNotices() {
+      try {
+        const data = await fbGet("scheduledNotices");
+        scheduledNoticeItems = data
+          ? Object.entries(data).map(([id, v]) => ({ id, ...v })).sort((a, b) => (a.sendAt || 0) - (b.sendAt || 0))
+          : [];
+        if (!scheduledNoticeItems.length) {
+          scheduledNoticeList.innerHTML = `<div style="color:var(--muted);">目前沒有預定發送的通知</div>`;
+          return;
+        }
+        scheduledNoticeList.innerHTML = scheduledNoticeItems.map((n, idx) => {
+          const users = Array.isArray(n.targetUsers) ? n.targetUsers : [];
+          const targetBadge = users.length
+            ? `<span class="target-badge direct">👤 發給：${escapeHtml(users.join("、"))}</span>`
+            : `<span class="target-badge broadcast">📢 廣發</span>`;
+          const pushText = n.sendPush ? "會推播" : "不推播";
+          return `<div class="list-item"><div class="list-item-main">${buildExpandableNoticeHtml(n.content, `sched-${idx}`)}<div><span class="target-badge scheduled">⏰ 預定：${escapeHtml(formatDisplayDateTime(n.sendAtRaw || n.sendAt))}</span>${targetBadge}</div><div class="list-meta">顯示時間：${escapeHtml(formatDisplayDateTime(n.timeRaw || n.sendAtRaw) || "發送當下")}・${pushText}</div></div><div style="display:flex;flex-direction:column;gap:6px;"><button class="btn-small" data-edit-sched="${n.id}" type="button">修改</button><button class="btn-danger-outline" data-del-sched="${n.id}" type="button">刪除</button></div></div>`;
+        }).join("");
+      } catch {
+        scheduledNoticeList.innerHTML = `<div style="color:#f87171;">載入失敗</div>`;
+      }
+    }
 
     async function loadAdminNotices() {
       try {
@@ -511,45 +573,118 @@
         }).join("");
       } catch { adminNoticeList.innerHTML = `<div style="color:#f87171;">載入失敗</div>`; }
     }
+
     async function persistNoticeOrder() { const u = {}; adminNoticeItems.forEach((item, i) => { u[`${item.id}/sortOrder`] = i; }); await fbPatch("notices", u); }
+
     saveNoticeBtn.addEventListener("click", async () => {
       const c = noticeContentInput.value.trim(); if (!c) { alert("請輸入通知內容"); return; }
       const targetUsers = parseTargetUsers(noticeTargetUserInput.value);
+      const schedRaw = noticeScheduleInput.value;
+
+      if (editingNoticeId) {
+        const tr = noticeTimeInput.value || getCurrentDateTimeLocalValue();
+        await fbPut(`notices/${editingNoticeId}`, {
+          content: c,
+          targetUsers,
+          timeRaw: tr,
+          time: formatDisplayDateTime(tr),
+          createdAt: Date.now()
+        });
+        resetNoticeForm();
+        loadAdminNotices();
+        alert("已儲存修改！");
+        return;
+      }
+
+      if (editingScheduledId || schedRaw) {
+        if (!schedRaw) { alert("請選擇預定發送時間"); return; }
+        const sendAt = new Date(schedRaw).getTime();
+        if (isNaN(sendAt)) { alert("預定發送時間格式不正確"); return; }
+        const tr = noticeTimeInput.value || schedRaw;
+        const payload = {
+          content: c,
+          targetUsers,
+          sendAt,
+          sendAtRaw: schedRaw,
+          timeRaw: tr,
+          time: formatDisplayDateTime(tr),
+          sendPush: noticeNotifyToggle.checked,
+          updatedAt: Date.now()
+        };
+        if (editingScheduledId) {
+          await fbPut(`scheduledNotices/${editingScheduledId}`, payload);
+          alert("已更新預定發送的通知！");
+        } else {
+          await fbPost("scheduledNotices", payload);
+          alert(`已設定預定發送：${formatDisplayDateTime(schedRaw)}`);
+        }
+        resetNoticeForm();
+        scheduledNoticeList.style.display = "flex";
+        toggleScheduledNoticeArrow.textContent = "▴";
+        loadScheduledNotices();
+        return;
+      }
+
       const tr = noticeTimeInput.value || getCurrentDateTimeLocalValue();
       const pl = {
         content: c,
-        targetUsers: targetUsers,
+        targetUsers,
         timeRaw: tr,
         time: formatDisplayDateTime(tr),
         createdAt: Date.now()
       };
-      if (editingNoticeId) {
-        await fbPut(`notices/${editingNoticeId}`, pl);
-        editingNoticeId = null; noticeFormTitle.textContent = "新增通知"; saveNoticeBtn.textContent = "送出通知"; cancelEditBtn.style.display = "none";
-      } else {
-        await fbPost("notices", pl);
-        if (noticeNotifyToggle.checked) {
-          if (targetUsers.length > 0) {
-            targetUsers.forEach((u) => {
-              sendPushViaGas({ target: "user", user: u, title: "他哈等公車 — 新公告", body: c });
-            });
-          } else {
-            sendPushViaGas({ target: "users", title: "他哈等公車 — 新公告", body: c });
-          }
+      await fbPost("notices", pl);
+      if (noticeNotifyToggle.checked) {
+        if (targetUsers.length > 0) {
+          targetUsers.forEach((u) => {
+            sendPushViaGas({ target: "user", user: u, title: "他哈等公車 — 新公告", body: c });
+          });
+        } else {
+          sendPushViaGas({ target: "users", title: "他哈等公車 — 新公告", body: c });
         }
       }
-      noticeTargetUserInput.value = ""; noticeTimeInput.value = ""; noticeContentInput.value = ""; loadAdminNotices();
+      resetNoticeForm();
+      loadAdminNotices();
     });
-    cancelEditBtn.addEventListener("click", () => { editingNoticeId = null; noticeTargetUserInput.value = ""; noticeTimeInput.value = ""; noticeContentInput.value = ""; noticeFormTitle.textContent = "新增通知"; saveNoticeBtn.textContent = "送出通知"; cancelEditBtn.style.display = "none"; });
+
+    cancelEditBtn.addEventListener("click", resetNoticeForm);
+
+    scheduledNoticeList.addEventListener("click", async (e) => {
+      const editId = e.target.dataset.editSched;
+      if (editId) {
+        const item = scheduledNoticeItems.find((x) => x.id === editId);
+        if (!item) return;
+        editingNoticeId = null;
+        editingScheduledId = editId;
+        noticeTargetUserInput.value = (item.targetUsers || []).join(", ");
+        noticeScheduleInput.value = item.sendAtRaw || "";
+        noticeTimeInput.value = item.timeRaw || "";
+        noticeContentInput.value = item.content || "";
+        noticeNotifyToggle.checked = item.sendPush !== false;
+        noticeFormTitle.textContent = "修改預定發送的通知";
+        saveNoticeBtn.textContent = "儲存預定修改";
+        cancelEditBtn.style.display = "block";
+        window.scrollTo({ top: 0, behavior: "smooth" });
+        return;
+      }
+      const delId = e.target.dataset.delSched;
+      if (delId && confirm("確定要刪除此筆預定發送的通知？")) {
+        await fbDelete(`scheduledNotices/${delId}`);
+        loadScheduledNotices();
+      }
+    });
+
     adminNoticeList.addEventListener("click", async (e) => {
       if (e.target.dataset.moveUp !== undefined) { const i = Number(e.target.dataset.moveUp); if (i > 0) { [adminNoticeItems[i - 1], adminNoticeItems[i]] = [adminNoticeItems[i], adminNoticeItems[i - 1]]; await persistNoticeOrder(); loadAdminNotices(); } return; }
       if (e.target.dataset.moveDown !== undefined) { const i = Number(e.target.dataset.moveDown); if (i < adminNoticeItems.length - 1) { [adminNoticeItems[i], adminNoticeItems[i + 1]] = [adminNoticeItems[i + 1], adminNoticeItems[i]]; await persistNoticeOrder(); loadAdminNotices(); } return; }
       if (e.target.dataset.editNotice) {
+        editingScheduledId = null;
         editingNoticeId = e.target.dataset.editNotice;
         noticeTargetUserInput.value = e.target.dataset.editTargets || "";
+        noticeScheduleInput.value = "";
         noticeTimeInput.value = e.target.dataset.editTime || "";
         noticeContentInput.value = e.target.dataset.editContent || "";
-        noticeFormTitle.textContent = "修改通知"; saveNoticeBtn.textContent = "儲存修改"; cancelEditBtn.style.display = "block"; return;
+        noticeFormTitle.textContent = "修改已發布通知"; saveNoticeBtn.textContent = "儲存修改"; cancelEditBtn.style.display = "block"; return;
       }
       const d = e.target.dataset.delNotice; if (d && confirm("確定要刪除此通知？")) { await fbDelete(`notices/${d}`); loadAdminNotices(); }
     });
