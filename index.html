@@ -29,9 +29,9 @@
     .field { display: flex; flex-direction: column; gap: 8px; margin-bottom: 14px; }
     .field:last-child { margin-bottom: 0; }
     label { font-size: 0.92rem; font-weight: 600; color: #cbd5e1; }
-    input[type="text"], input[type="password"], input[type="datetime-local"], textarea { width: 100%; padding: 12px 14px; font-size: 1rem; border-radius: 12px; border: 1px solid var(--border); background: #0f172a; color: var(--text); outline: none; }
+    input[type="text"], input[type="password"], input[type="datetime-local"], textarea, select { width: 100%; padding: 12px 14px; font-size: 1rem; border-radius: 12px; border: 1px solid var(--border); background: #0f172a; color: var(--text); outline: none; }
     textarea { resize: vertical; min-height: 110px; line-height: 1.5; }
-    input:focus, textarea:focus { border-color: var(--primary); }
+    input:focus, textarea:focus, select:focus { border-color: var(--primary); }
 
     .switch-row { display: flex; align-items: center; justify-content: space-between; background: #0f172a; border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px; gap: 12px; }
     .switch { position: relative; display: inline-block; width: 50px; height: 28px; flex-shrink: 0; }
@@ -165,12 +165,31 @@
         <div class="switch-row">
           <div>
             <div style="font-weight:700; font-size:0.95rem;">啟用節慶提醒彈窗</div>
-            <div style="font-size:0.78rem; color:var(--muted);">打開時每一次使用者打開網站都會跳出（含煙火特效）；關閉時不會出現</div>
+            <div style="font-size:0.78rem; color:var(--muted);">打開時每一次使用者打開網站都會跳出並播放該節日特效；關閉時不會出現</div>
           </div>
           <label class="switch">
             <input id="festivalToggle" type="checkbox" />
             <span class="slider"></span>
           </label>
+        </div>
+        <div class="field">
+          <label for="festivalSelect">選擇節日（決定前台特效）</label>
+          <select id="festivalSelect">
+            <option value="跨年">跨年（特效：煙火）</option>
+            <option value="元旦">元旦（特效：煙火）</option>
+            <option value="春節">春節（特效：紅包、春聯、鞭炮）</option>
+            <option value="和平紀念日">和平紀念日（特效：百合花、和平鐘、絲帶）</option>
+            <option value="兒童節">兒童節（特效：玩具）</option>
+            <option value="清明節">清明節（不放特效）</option>
+            <option value="勞動節">勞動節（特效：安全帽、工具）</option>
+            <option value="端午節">端午節（特效：粽子、龍舟、雞蛋）</option>
+            <option value="中秋節">中秋節（特效：月餅、柚子、烤肉架、月亮）</option>
+            <option value="教師節">教師節（特效：肉乾）</option>
+            <option value="國慶日">國慶日（特效：中華民國國旗）</option>
+            <option value="光復節">光復節（特效：中華民國國旗、老式砲彈）</option>
+            <option value="聖誕節">聖誕節（特效：聖誕樹、禮物）</option>
+            <option value="大型活動">大型活動（不放特效）</option>
+          </select>
         </div>
         <div class="field">
           <label for="festivalTitleInput">標題</label>
@@ -691,18 +710,21 @@
 
     // 節慶提醒設定
     const festivalToggle = document.getElementById("festivalToggle");
+    const festivalSelect = document.getElementById("festivalSelect");
     const festivalTitleInput = document.getElementById("festivalTitleInput");
     const festivalContentInput = document.getElementById("festivalContentInput");
     const festivalStatusText = document.getElementById("festivalStatusText");
     function updateFestivalStatusText() {
+      const fName = festivalSelect.value;
       festivalStatusText.innerHTML = festivalToggle.checked
-        ? `<span style="color:#34d399;font-weight:700;">目前狀態：已啟用（使用者每次打開網站都會跳出並播放煙火）</span>`
+        ? `<span style="color:#34d399;font-weight:700;">目前狀態：已啟用（節日：${escapeHtml(fName)}，使用者每次打開網站都會跳出）</span>`
         : `<span style="color:#94a3b8;font-weight:700;">目前狀態：已關閉（前台不會顯示）</span>`;
     }
     async function loadAdminFestival() {
       try {
         const f = await fbGet("festivalAlert");
         festivalToggle.checked = !!(f && f.enabled);
+        festivalSelect.value = f?.festival || "跨年";
         festivalTitleInput.value = f?.title || "";
         festivalContentInput.value = f?.content || "";
         updateFestivalStatusText();
@@ -711,13 +733,15 @@
       }
     }
     festivalToggle.addEventListener("change", updateFestivalStatusText);
+    festivalSelect.addEventListener("change", updateFestivalStatusText);
     document.getElementById("saveFestivalBtn").addEventListener("click", async () => {
       const enabled = festivalToggle.checked;
+      const festival = festivalSelect.value;
       const title = festivalTitleInput.value.trim();
       const content = festivalContentInput.value.trim();
-      await fbPut("festivalAlert", { enabled, title, content, updatedAt: Date.now() });
+      await fbPut("festivalAlert", { enabled, festival, title, content, updatedAt: Date.now() });
       updateFestivalStatusText();
-      alert(enabled ? "已儲存並啟用節慶提醒！" : "已儲存（目前已關閉節慶提醒）。");
+      alert(enabled ? `已儲存並啟用節慶提醒（${festival}）！` : "已儲存（目前已關閉節慶提醒）。");
     });
 
     let currentMaintEnabled = false, savedMaintStart = "", savedMaintEnd = "";
